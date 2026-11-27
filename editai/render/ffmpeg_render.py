@@ -38,6 +38,7 @@ class RenderSettings:
     audio_bitrate: str = "192k"
     sample_rate: int = 48000
     burn_subtitles: bool = False
+    audio_only: bool = False      # WAV stem (e.g. one track group for CapCut)
 
     @classmethod
     def preview(cls) -> "RenderSettings":
@@ -120,7 +121,7 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
     filters: list[str] = []
     n_in = 0
     vlabels = []
-    for i, seg in enumerate(video_segments(tl, t0, t1)):
+    for i, seg in enumerate([] if s.audio_only else video_segments(tl, t0, t1)):
         dur = seg.t1 - seg.t0
         lab = f"v{i}"
         if seg.media_id is None:
@@ -138,10 +139,10 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
     vpost = ""
     from editai.effects.model import get_effects
     from editai.effects.render import effect_filters
-    eff = effect_filters(get_effects(tl), t0, t1, s.width, s.height, s.fps)
+    eff = [] if s.audio_only else effect_filters(get_effects(tl), t0, t1, s.width, s.height, s.fps)
     if eff:
         vpost += "," + ",".join(eff)
-    if s.burn_subtitles:
+    if s.burn_subtitles and not s.audio_only:
         from editai.subtitles.ass import write_ass
         from editai.subtitles.model import get_subs
         subs = get_subs(tl)
@@ -153,7 +154,9 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
             ass = write_ass(script.with_suffix(".ass"), subs, s.width, s.height)
             esc = ass.as_posix().replace(":", "\\:").replace("'", "\\'")
             vpost += f",subtitles='{esc}'"
-    if len(vlabels) == 1:
+    if s.audio_only:
+        pass
+    elif len(vlabels) == 1:
         filters.append(f"{vlabels[0]}null{vpost}[vout]")
     else:
         filters.append(f"{''.join(vlabels)}concat=n={len(vlabels)}:v=1:a=0{vpost}[vout]")
@@ -197,6 +200,10 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
         filters.append(f"anullsrc=r={s.sample_rate}:cl=stereo,atrim=duration={_fmt(total)}[aout]")
 
     script.write_text(";\n".join(filters), encoding="utf-8")
+    if s.audio_only:
+        return ["-hide_banner", "-nostdin", "-y", *inputs, "-filter_complex_script", str(script),
+                "-map", "[aout]", "-c:a", "pcm_s16le", "-ar", str(s.sample_rate), "-t", _fmt(total),
+                "-progress", "pipe:1", "-nostats", str(out)]
     return ["-hide_banner", "-nostdin", "-y", *inputs,
             "-filter_complex_script", str(script),
             "-map", "[vout]", "-map", "[aout]",
@@ -252,7 +259,8 @@ def render_timeline(tl: Timeline, media_paths: dict[int, Path], out: Path,
         parts = []
         done = 0.0
         for i, (a, b) in enumerate(ranges):
-            part = out if len(ranges) == 1 else tmpdir / f"part{i:04d}.mp4"
+            ext = ".wav" if s.audio_only else ".mp4"
+            part = out if len(ranges) == 1 else tmpdir / f"part{i:04d}{ext}"
             args = build_chunk(tl, media_paths, a, b, s, part, tmpdir / f"graph{i}.txt")
             _run_ffmpeg([exe, *args], lambda sec, a=a: progress and progress(
                 min(1.0, (done + sec) / total)), cancel)
@@ -262,7 +270,7 @@ def render_timeline(tl: Timeline, media_paths: dict[int, Path], out: Path,
             lst = tmpdir / "list.txt"
             lst.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
             _run_ffmpeg([exe, "-hide_banner", "-nostdin", "-y", "-f", "concat", "-safe", "0",
-                         "-i", str(lst), "-c", "copy", "-movflags", "+faststart",
+                         "-i", str(lst), "-c", "copy", *([] if s.audio_only else ["-movflags", "+faststart"]),
                          "-progress", "pipe:1", "-nostats", str(out)], None, cancel)
     if progress:
         progress(1.0)

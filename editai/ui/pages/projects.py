@@ -32,10 +32,12 @@ class ProjectsPage(QWidget):
         self.b_open = QPushButton("開く")
         self.b_browse = QPushButton("フォルダから開く…")
         self.b_restore = QPushButton("バックアップから復元…")
+        self.b_capcut = QPushButton("CapCutプロジェクトを確認…")
+        self.b_capcut.setToolTip("CapCutのプロジェクトを読み取りのみで確認します（書き込みはしません）")
         self.b_forget = QPushButton("一覧から外す")
         self.b_delete = QPushButton("プロジェクトを削除…")
         self.b_delete.setObjectName("Danger")
-        for b in (self.b_new, self.b_open, self.b_browse, self.b_restore):
+        for b in (self.b_new, self.b_open, self.b_browse, self.b_restore, self.b_capcut):
             bar.addWidget(b)
         bar.addStretch(1)
         bar.addWidget(self.b_forget)
@@ -60,6 +62,7 @@ class ProjectsPage(QWidget):
         self.b_open.clicked.connect(self._open_selected)
         self.b_browse.clicked.connect(self._browse)
         self.b_restore.clicked.connect(self._restore)
+        self.b_capcut.clicked.connect(self._capcut)
         self.b_forget.clicked.connect(self._forget)
         self.b_delete.clicked.connect(self._delete)
         ctx.project_opened.connect(lambda _p: self.refresh())
@@ -150,3 +153,7 @@ class ProjectsPage(QWidget):
             return
         self.ctx.store.forget_recent(p)
         self.refresh()
+
+    def _capcut(self) -> None:
+        from editai.ui.capcut_dialog import inspect_capcut_project
+        inspect_capcut_project(self)

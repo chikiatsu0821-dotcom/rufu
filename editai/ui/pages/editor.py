@@ -228,6 +228,8 @@ class EditorPage(QWidget):
                                "無音・言い直し・待ち時間・見どころ・テンポを分析して提案します（自動では削除しません）")
         self.act_audio = act("音声チェック", self.audio_check, "",
                              "声の重複（マイクとDiscord）・ゲーム音の重複・音割れ・音量差・BGMの大きさを確認します")
+        self.act_capcut = act("CapCut用に書き出し", self.export_capcut, "",
+                              "動画・個別の音声・字幕・編集点をまとめて書き出します（CapCutのファイルは変更しません）")
         self.act_export = act("書き出し", self.export_render, "Ctrl+E",
                               "タイムラインを動画として書き出し（元ファイルは変更しません）")
         self.act_detail = QAction("詳細モード", self)
@@ -237,7 +239,7 @@ class EditorPage(QWidget):
         self.project_actions = [self.act_import, self.act_save, self.act_check, self.act_split,
                                 self.act_delete, self.act_ripple, self.act_join, self.act_unlink,
                                 self.act_zoom_in, self.act_zoom_out, self.act_export,
-                                self.act_analyze, self.act_audio]
+                                self.act_analyze, self.act_audio, self.act_capcut]
         for a in (self.act_import, self.act_save, self.act_check):
             tb.addAction(a)
         tb.addSeparator()
@@ -258,6 +260,7 @@ class EditorPage(QWidget):
         tb.addAction(self.act_analyze)
         tb.addAction(self.act_audio)
         tb.addAction(self.act_export)
+        tb.addAction(self.act_capcut)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         tb.addWidget(spacer)
@@ -579,6 +582,27 @@ class EditorPage(QWidget):
         tl = self._tl()
         dur = tl.duration if tl else 0.0
         self.time_label.setText(f"{format_duration(self.preview.position)} / {format_duration(dur)}")
+
+    def render_settings(self) -> RenderSettings:
+        tl = self._tl()
+        _n, _paths, items = self.media_maps()
+        s = RenderSettings()
+        first = next((items[c.media_id] for c in tl.clips if c.media_id in items and items[c.media_id].info.video),
+                     None) if tl else None
+        if first and first.info.video:
+            s.width = first.info.video.width - first.info.video.width % 2
+            s.height = first.info.video.height - first.info.video.height % 2
+            s.fps = first.info.video.fps or 30.0
+        return s
+
+    def export_capcut(self) -> None:
+        tl = self._tl()
+        if not self.project or tl is None or tl.duration <= 0:
+            QMessageBox.information(self, "CapCut用に書き出し", "タイムラインが空です。")
+            return
+        from editai.ui.capcut_dialog import run_capcut_export
+        _n, paths, _i = self.media_maps()
+        run_capcut_export(self, self.ctx, self.render_settings(), paths)
 
     def export_render(self) -> None:
         tl = self._tl()
