@@ -62,6 +62,7 @@ class AudioPiece:
     gain: float
     fade_in: float
     fade_out: float
+    duck: bool = False
 
 
 def video_segments(tl: Timeline, t0: float, t1: float) -> list[VideoSeg]:
@@ -103,6 +104,7 @@ def audio_pieces(tl: Timeline, t0: float, t1: float) -> list[AudioPiece]:
             dur=b - a, gain=c.volume * tr.volume,
             fade_in=c.fade_in if c.start >= t0 - EPS else 0.0,
             fade_out=c.fade_out if c.end <= t1 + EPS else 0.0,
+            duck=tr.duck,
         ))
     return out
 
@@ -134,6 +136,11 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
         vlabels.append(f"[{lab}]")
     total = t1 - t0
     vpost = ""
+    from editai.effects.model import get_effects
+    from editai.effects.render import effect_filters
+    eff = effect_filters(get_effects(tl), t0, t1, s.width, s.height, s.fps)
+    if eff:
+        vpost += "," + ",".join(eff)
     if s.burn_subtitles:
         from editai.subtitles.ass import write_ass
         from editai.subtitles.model import get_subs
@@ -145,13 +152,13 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
             subs.cues = [c for c in subs.cues if c.end > 0 and c.start < total]
             ass = write_ass(script.with_suffix(".ass"), subs, s.width, s.height)
             esc = ass.as_posix().replace(":", "\\:").replace("'", "\\'")
-            vpost = f",subtitles='{esc}'"
+            vpost += f",subtitles='{esc}'"
     if len(vlabels) == 1:
         filters.append(f"{vlabels[0]}null{vpost}[vout]")
     else:
         filters.append(f"{''.join(vlabels)}concat=n={len(vlabels)}:v=1:a=0{vpost}[vout]")
 
-    alabels = []
+    main_l, duck_l = [], []
     for k, ap in enumerate(audio_pieces(tl, t0, t1)):
         inputs += ["-ss", _fmt(ap.src_in), "-t", _fmt(ap.dur), "-i", str(media_paths[ap.media_id])]
         chain = (f"[{n_in}:a:{ap.stream}]aresample={s.sample_rate},"
@@ -166,12 +173,26 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
         if delay > 0:
             chain += f",adelay={delay}:all=1"
         filters.append(chain + f"[a{k}]")
-        alabels.append(f"[a{k}]")
+        (duck_l if ap.duck else main_l).append(f"[a{k}]")
         n_in += 1
-    if alabels:
-        mix = (f"{''.join(alabels)}amix=inputs={len(alabels)}:normalize=0:duration=longest,"
-               if len(alabels) > 1 else f"{alabels[0]}anull,")
-        filters.append(mix + f"apad,atrim=duration={_fmt(total)}[aout]")
+
+    def mix(labels: list[str], out: str) -> None:
+        if len(labels) > 1:
+            filters.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest[{out}]")
+        else:
+            filters.append(f"{labels[0]}anull[{out}]")
+
+    tail = f"apad,atrim=duration={_fmt(total)}[aout]"
+    if main_l and duck_l:
+        mix(main_l, "main")
+        mix(duck_l, "bgm")
+        # BGM ducking: compress the music while voices / game sounds are present
+        filters.append("[main]asplit=2[m1][msc]")
+        filters.append("[bgm][msc]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[bgmd]")
+        filters.append(f"[m1][bgmd]amix=inputs=2:normalize=0:duration=longest,{tail}")
+    elif main_l or duck_l:
+        mix(main_l or duck_l, "mixed")
+        filters.append(f"[mixed]{tail}")
     else:
         filters.append(f"anullsrc=r={s.sample_rate}:cl=stereo,atrim=duration={_fmt(total)}[aout]")
 

@@ -44,6 +44,7 @@ def media_filter() -> str:
 class EditorPage(QWidget):
     import_finished = Signal(int, int)   # (added, failed) - also used by tests
     analysis_finished = Signal()
+    audio_checked = Signal(object)
 
     def __init__(self, ctx: AppContext):
         super().__init__()
@@ -222,6 +223,8 @@ class EditorPage(QWidget):
         self.act_zoom_out = act("縮小", lambda: self._zoom(1 / 1.5), "Ctrl+-")
         self.act_analyze = act("動画を分析", self.analyze, "Ctrl+Shift+A",
                                "無音・言い直し・待ち時間・見どころ・テンポを分析して提案します（自動では削除しません）")
+        self.act_audio = act("音声チェック", self.audio_check, "",
+                             "声の重複（マイクとDiscord）・ゲーム音の重複・音割れ・音量差・BGMの大きさを確認します")
         self.act_export = act("書き出し", self.export_render, "Ctrl+E",
                               "タイムラインを動画として書き出し（元ファイルは変更しません）")
         self.act_detail = QAction("詳細モード", self)
@@ -231,7 +234,7 @@ class EditorPage(QWidget):
         self.project_actions = [self.act_import, self.act_save, self.act_check, self.act_split,
                                 self.act_delete, self.act_ripple, self.act_join, self.act_unlink,
                                 self.act_zoom_in, self.act_zoom_out, self.act_export,
-                                self.act_analyze]
+                                self.act_analyze, self.act_audio]
         for a in (self.act_import, self.act_save, self.act_check):
             tb.addAction(a)
         tb.addSeparator()
@@ -250,6 +253,7 @@ class EditorPage(QWidget):
         self.mode_combo.setToolTip("分析の基準（Shortsはテンポ重視でより細かく提案します）")
         tb.addWidget(self.mode_combo)
         tb.addAction(self.act_analyze)
+        tb.addAction(self.act_audio)
         tb.addAction(self.act_export)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -385,6 +389,27 @@ class EditorPage(QWidget):
         run_with_progress(self, "動画を分析しています…", run_analysis, tl.model_copy(deep=True), paths,
                           self.project.root / "cache", self.ctx.settings.ffmpeg_path or None, mode,
                           on_done=done, on_error=lambda m: QMessageBox.warning(self, "分析に失敗", m))
+
+    def audio_check(self) -> None:
+        tl = self._tl()
+        if not self.project or tl is None or not tl.tracks_of("audio"):
+            QMessageBox.information(self, "音声チェック", "タイムラインに音声がありません。")
+            return
+        from editai.audio.checks import run_audio_check
+
+        _n, paths, _i = self.media_maps()
+
+        def done(rep):
+            self.ctx.add_proposals(rep.proposals, replace_source="audio")
+            msg = "\n".join(f"・{i}" for i in rep.issues) or "大きな問題は見つかりませんでした。"
+            if self.isVisible():
+                QMessageBox.information(self, "音声チェック", msg + ("\n\n修正案は「提案」タブにあります（自動では変更しません）。"
+                                                                    if rep.proposals else ""))
+            self.audio_checked.emit(rep)
+
+        run_with_progress(self, "音声を確認しています…", run_audio_check, tl.model_copy(deep=True), paths,
+                          self.project.root / "cache", self.ctx.settings.ffmpeg_path or None,
+                          on_done=done, on_error=lambda m: QMessageBox.warning(self, "音声チェックに失敗", m))
 
     def _show_tempo(self, res) -> None:
         t = res.tempo

@@ -14,11 +14,13 @@ from editai.ui.context import AppContext
 from editai.ui.pages.assistant import AssistantPage
 from editai.ui.pages.common import PlaceholderPage
 from editai.ui.pages.editor import EditorPage
+from editai.ui.pages.effects import EffectsPage
 from editai.ui.pages.home import HomePage
 from editai.ui.pages.multiview import MultiViewPage
 from editai.ui.pages.projects import ProjectsPage
 from editai.ui.pages.subtitles import SubtitlePage
 from editai.ui.pages.settings import SettingsPage
+from editai.ui.pages.sounds import SoundLibraryPage
 
 PAGES: list[tuple[str, str]] = [
     ("home", "ホーム"),
@@ -78,9 +80,12 @@ class MainWindow(QMainWindow):
         self.assistant = AssistantPage(self.ctx, focus_provider=self.editor.focus_range,
                                        sound_names=self.sound_names)
         self.subtitles = SubtitlePage(self.ctx, playhead=lambda: self.editor.preview.position)
+        self.effects = EffectsPage(self.ctx, playhead=lambda: self.editor.preview.position,
+                                   focus=self.editor.focus_range)
+        self.sounds = SoundLibraryPage(self.ctx, playhead=lambda: self.editor.preview.position)
         built = {"home": self.home, "projects": self.projects, "editor": self.editor,
-                 "multiview": self.multiview, "subtitles": self.subtitles,
-                 "assistant": self.assistant, "settings": self.settings_page}
+                 "multiview": self.multiview, "subtitles": self.subtitles, "effects": self.effects,
+                 "sounds": self.sounds, "assistant": self.assistant, "settings": self.settings_page}
         for key, label in PAGES:
             page = built.get(key) or PlaceholderPage(*PLACEHOLDERS[key])
             self.pages[key] = page
@@ -159,7 +164,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{project.name} - {APP_NAME}")
 
     def sound_names(self) -> list[str]:
-        return []  # replaced when the sound library is available (Phase 8)
+        return self.ctx.library.names()
 
     def _seek_in_editor(self, t: float) -> None:
         self.go_to("editor")

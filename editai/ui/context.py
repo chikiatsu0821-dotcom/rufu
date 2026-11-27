@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from editai.core.config import AppStore, Settings
+import editai.ai.apply as ai_apply
 from editai.ai.apply import apply_proposals
 from editai.ai.plan import ACTION_LABEL, Proposal
 from editai.core.project import Project
@@ -31,6 +32,9 @@ class AppContext(QObject):
         self.project: Project | None = None
         self.session: EditSession | None = None
         self.proposals: list[Proposal] = []
+        from editai.sounds.library import SoundLibrary
+        self.library = SoundLibrary(self.store.path.parent / "library.sqlite")
+        ai_apply.SOUND_RESOLVER = self.resolve_sound
         self.autosave_timer = QTimer(self)
         self.autosave_timer.timeout.connect(self.autosave_now)
         self._apply_autosave_interval()
@@ -182,6 +186,23 @@ class AppContext(QObject):
         self.proposals = [p for p in self.proposals if p.status in ("pending", "invalid")]
         self._save_proposals()
 
+    def resolve_sound(self, name: str, sound_id: int | None = None) -> tuple[int, float, str, float]:
+        """Library sound -> project media (imported by reference if needed)."""
+        from editai.video.probe import probe
+
+        if self.project is None:
+            raise EditError("プロジェクトが開かれていません。")
+        snd = self.library.get(sound_id) if sound_id else self.library.by_name(name)
+        if snd is None:
+            raise EditError(f"「{name}」は音源ライブラリに登録されていません。")
+        if not snd.exists:
+            raise EditError(f"音源ファイルが見つかりません: {snd.path}")
+        item = self.project.find_media_by_path(snd.path.resolve())
+        if item is None:
+            item = self.project.add_media(probe(snd.path, self.settings.ffprobe_path or None))
+        self.library.mark_used(snd.id)
+        return item.id, item.duration or 0.0, snd.kind, snd.volume
+
     def autosave_now(self) -> None:
         if self.project is None:
             return
@@ -194,4 +215,5 @@ class AppContext(QObject):
 
     def shutdown(self) -> None:
         self.close_project()
+        self.library.close()
         self.store.close()

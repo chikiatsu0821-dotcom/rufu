@@ -31,6 +31,7 @@ class Track(BaseModel):
     volume: float = Field(default=1.0, ge=0.0, le=4.0)
     member_id: str | None = None  # multi-view: which player this track belongs to
     role: AudioRole | None = None
+    duck: bool = False            # BGM: lower automatically while people talk (render)
 
 
 class Clip(BaseModel):

@@ -288,7 +288,7 @@ def set_clip_props(tl: Timeline, clip_ids: list[str], **props) -> None:
 
 
 def set_track_props(tl: Timeline, track_id: str, **props) -> None:
-    allowed = {"muted", "locked", "volume", "name", "member_id", "role"}
+    allowed = {"muted", "locked", "volume", "name", "member_id", "role", "duck"}
     bad = set(props) - allowed
     if bad:
         raise EditError(f"変更できない項目: {', '.join(bad)}")

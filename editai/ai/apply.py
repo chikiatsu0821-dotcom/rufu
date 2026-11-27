@@ -65,3 +65,26 @@ def apply_proposals(tl: Timeline, proposals: list[Proposal]) -> int:
         apply_one(tl, p.action)
         n += 1
     return n
+
+
+# ---- Phase 8 handlers -----------------------------------------------------------
+# resolves a library sound name -> (media_id, duration, kind, volume); set by the app
+SOUND_RESOLVER: Callable[[str], tuple[int, float, str, float]] | None = None
+_EFFECT_MAP = {"fade": "fade_out"}
+
+
+def _add_effect(tl: Timeline, a) -> None:
+    from editai.effects.model import add_effect
+    add_effect(tl, _EFFECT_MAP.get(a.effect, a.effect), a.start, a.end, strength=a.strength, source="ai")
+
+
+def _add_sound(tl: Timeline, a) -> None:
+    from editai.sounds.place import place_sound
+    if SOUND_RESOLVER is None:
+        raise EditError("音源ライブラリが使えません。")
+    media_id, duration, kind, volume = SOUND_RESOLVER(a.sound)
+    place_sound(tl, media_id, duration, a.at, kind=kind, volume=a.volume or volume, label=a.sound)
+
+
+HANDLERS["add_effect"] = _add_effect
+HANDLERS["add_sound"] = _add_sound
