@@ -8,7 +8,8 @@ from pathlib import Path
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QColor, QKeySequence, QShortcut
 from PySide6.QtMultimediaWidgets import QVideoWidget
-from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QListWidget,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QLabel,
+                               QListWidget,
                                QMenu, QMessageBox, QPushButton, QSizePolicy, QSplitter,
                                QStackedWidget, QTabWidget, QTextBrowser, QToolBar, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -42,6 +43,7 @@ def media_filter() -> str:
 
 class EditorPage(QWidget):
     import_finished = Signal(int, int)   # (added, failed) - also used by tests
+    analysis_finished = Signal()
 
     def __init__(self, ctx: AppContext):
         super().__init__()
@@ -145,6 +147,9 @@ class EditorPage(QWidget):
         self.proposal_panel = ProposalPanel(ctx, title="AI・分析・品質チェックの提案。チェックして適用、または却下できます。")
         self.ai_tab_index = self.right_tabs.addTab(self.proposal_panel, "提案")
         self.right_tabs.addTab(self.history, "編集履歴")
+        self.tempo_view = QTextBrowser()
+        self.tempo_view.setPlaceholderText("「動画を分析」を実行すると、テンポの診断が表示されます。")
+        self.right_tabs.addTab(self.tempo_view, "テンポ")
         self.right_tabs.setMinimumWidth(250)
 
         # bottom: timeline
@@ -184,6 +189,7 @@ class EditorPage(QWidget):
         ctx.project_closed.connect(self._on_project_closed)
         ctx.settings_changed.connect(lambda _s: self._show_details())
         ctx.timeline_changed.connect(self.refresh_timeline)
+        ctx.proposals_changed.connect(self._refresh_markers)
         self._on_project_closed()
 
     # ------------------------------------------------------------------ UI
@@ -214,6 +220,8 @@ class EditorPage(QWidget):
         self.act_unlink = act("リンク解除", self.unlink_selected, "", "映像と音声のリンクを解除")
         self.act_zoom_in = act("拡大", lambda: self._zoom(1.5), "Ctrl+=")
         self.act_zoom_out = act("縮小", lambda: self._zoom(1 / 1.5), "Ctrl+-")
+        self.act_analyze = act("動画を分析", self.analyze, "Ctrl+Shift+A",
+                               "無音・言い直し・待ち時間・見どころ・テンポを分析して提案します（自動では削除しません）")
         self.act_export = act("書き出し", self.export_render, "Ctrl+E",
                               "タイムラインを動画として書き出し（元ファイルは変更しません）")
         self.act_detail = QAction("詳細モード", self)
@@ -222,7 +230,8 @@ class EditorPage(QWidget):
         self.act_detail.toggled.connect(self._toggle_detail)
         self.project_actions = [self.act_import, self.act_save, self.act_check, self.act_split,
                                 self.act_delete, self.act_ripple, self.act_join, self.act_unlink,
-                                self.act_zoom_in, self.act_zoom_out, self.act_export]
+                                self.act_zoom_in, self.act_zoom_out, self.act_export,
+                                self.act_analyze]
         for a in (self.act_import, self.act_save, self.act_check):
             tb.addAction(a)
         tb.addSeparator()
@@ -235,6 +244,12 @@ class EditorPage(QWidget):
         for a in (self.act_zoom_out, self.act_zoom_in):
             tb.addAction(a)
         tb.addSeparator()
+        self.mode_combo = QComboBox()
+        self.mode_combo.addItem("長尺", "long")
+        self.mode_combo.addItem("Shorts", "shorts")
+        self.mode_combo.setToolTip("分析の基準（Shortsはテンポ重視でより細かく提案します）")
+        tb.addWidget(self.mode_combo)
+        tb.addAction(self.act_analyze)
         tb.addAction(self.act_export)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -316,6 +331,7 @@ class EditorPage(QWidget):
         names, paths, _items = self.media_maps()
         self.timeline_view.canvas.set_timeline(tl, names)
         self.preview.set_timeline(tl, paths)
+        self._refresh_markers()
         s = self.ctx.session
         self.act_undo.setEnabled(s.can_undo)
         self.act_redo.setEnabled(s.can_redo)
@@ -326,6 +342,63 @@ class EditorPage(QWidget):
             self.history.addItem(f"{at[11:]}  {label}")
         self._on_selection(self.timeline_view.canvas.selected)
         self._update_time_label()
+
+    def _refresh_markers(self) -> None:
+        cv = self.timeline_view.canvas
+        tl = self._tl()
+        fp = tl.fingerprint() if tl else ""
+        marks = []
+        for p in self.ctx.proposals:
+            if p.status != "pending" or p.start is None or p.end is None:
+                continue
+            if p.basis and p.basis != fp:
+                continue
+            if p.action.type == "cut_range":
+                marks.append((p.start, p.end, "#55f5523d"))
+            elif p.action.type == "highlight":
+                marks.append((p.start, p.end, "#40f5b83d"))
+        cv.markers = marks
+        cv.update()
+
+    def analyze(self) -> None:
+        tl = self._tl()
+        if not self.project or tl is None or tl.duration <= 0:
+            QMessageBox.information(self, "分析", "タイムラインが空です。")
+            return
+        from editai.analysis.runner import run_analysis, to_proposals
+
+        _n, paths, _i = self.media_maps()
+        mode = self.mode_combo.currentData()
+
+        def done(res):
+            self.ctx.add_proposals(to_proposals(res), replace_source="analysis")
+            self.project.set_state("analysis", res.summary_state())
+            self.project.save()
+            self._show_tempo(res)
+            n_cut = len(res.cuts)
+            saving = sum(c.saving for c in res.cuts if c.naturalness >= 0.6)
+            self.right_tabs.setCurrentIndex(self.ai_tab_index)
+            self.ctx.message.emit(f"分析完了: カット候補 {n_cut} 件（自然なものだけで約{saving:.0f}秒短縮）"
+                                  f"・見どころ {len(res.highlights)} 件")
+            self.analysis_finished.emit()
+
+        run_with_progress(self, "動画を分析しています…", run_analysis, tl.model_copy(deep=True), paths,
+                          self.project.root / "cache", self.ctx.settings.ffmpeg_path or None, mode,
+                          on_done=done, on_error=lambda m: QMessageBox.warning(self, "分析に失敗", m))
+
+    def _show_tempo(self, res) -> None:
+        t = res.tempo
+        rows = "".join(f"<tr><td>{i}分</td><td>{'█' * int(r * 20)} {r * 100:.0f}%</td></tr>"
+                       for i, r in enumerate(t.per_minute))
+        notes = "".join(f"<li>{escape(n)}</li>" for n in t.notes) or "<li>大きな問題はありません。</li>"
+        good = [c for c in res.cuts if c.naturalness >= 0.6]
+        self.tempo_view.setHtml(
+            f"<h3>テンポ診断（{'Shorts' if res.mode == 'shorts' else '長尺'}）</h3>"
+            f"<p>長さ {format_duration(t.duration)} / 会話の割合 {t.speech_ratio * 100:.0f}%</p>"
+            f"<p>自然なカット候補をすべて採用すると: {format_duration(t.after_cuts(good))}</p>"
+            f"<ul>{notes}</ul><h4>1分ごとの会話量</h4><table>{rows}</table>"
+            "<p style='color:#8a93a3'>テンポと自然さが衝突する場合は自然さを優先しています。"
+            "カット数を増やすこと自体は目的にしていません。</p>")
 
     def _edit(self, label: str, fn, /, *args, **kwargs) -> bool:
         try:

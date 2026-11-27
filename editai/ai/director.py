@@ -90,10 +90,18 @@ def validate_into_proposals(plan: EditPlan, ctx: DirectorContext,
                             rates: dict[str, tuple[int, int]] | None = None) -> list[Proposal]:
     members = {m.name: m.id for m in mops.get_mv(ctx.timeline).members}
     sounds = set(ctx.sounds) if ctx.sounds else set()
+    basis = ctx.timeline.fingerprint()
     out = []
     for a in plan.actions:
         problems = check_action(a, ctx.timeline, members, sounds)
-        out.append(Proposal(source="ai", action=a, problems=problems,
+        warnings = []
+        if a.type == "cut_range":   # AI cuts are checked against the conversation too
+            for x in ctx.transcript:
+                if x["start"] + 0.05 < a.start < x["end"] - 0.05 or x["start"] + 0.05 < a.end < x["end"] - 0.05:
+                    warnings.append(f"発言の途中で切れます（「{x['text'][:20]}」）")
+                    break
+        out.append(Proposal(source="ai", action=a, problems=problems, warnings=warnings, basis=basis,
+                            naturalness=(0.4 if warnings else None),
                             status="invalid" if problems else "pending"))
     if rates:  # rank by the user's past acceptance (auxiliary only)
         def score(p: Proposal) -> float:

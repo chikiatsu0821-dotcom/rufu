@@ -121,6 +121,14 @@ class Timeline(BaseModel):
             pts.add(round(c.end, 6))
         return sorted(pts)
 
+    def fingerprint(self) -> str:
+        """Identity of the clip layout (what times on the timeline mean)."""
+        import hashlib
+
+        key = "|".join(f"{c.track_id},{c.media_id},{c.start:.4f},{c.in_point:.4f},{c.out_point:.4f}"
+                       for c in sorted(self.clips, key=lambda c: (c.track_id, c.start)))
+        return hashlib.sha1(key.encode()).hexdigest()[:16]
+
     def frame(self, t: float) -> float:
         """Round a time to the nearest frame boundary."""
         return round(t * self.fps) / self.fps

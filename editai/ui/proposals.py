@@ -160,7 +160,7 @@ class ProposalPanel(QWidget):
             color = None
             if p.status == "invalid":
                 color = theme.DANGER
-            elif p.problems or (p.naturalness is not None and p.naturalness < 0.5):
+            elif p.warnings or p.problems or (p.naturalness is not None and p.naturalness < 0.5):
                 color = theme.WARN
             elif p.status != "pending":
                 color = theme.TEXT_DIM
@@ -200,7 +200,8 @@ class ProposalPanel(QWidget):
         lines = [p.action.reason]
         if p.context:
             lines.append(f"前後: {p.context}")
-        lines += [f"⚠ {x}" for x in p.problems]
+        lines += [f"✖ {x}" for x in p.problems]
+        lines += [f"⚠ {x}" for x in p.warnings]
         self.detail.setText("\n".join(x for x in lines if x))
 
     def _preview(self, it) -> None:

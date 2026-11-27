@@ -149,7 +149,9 @@ class Proposal(BaseModel):
     source: Literal["ai", "analysis", "quality", "multiview", "audio"] = "ai"
     action: Action
     status: Literal["pending", "applied", "rejected", "invalid"] = "pending"
-    problems: list[str] = Field(default_factory=list)   # validation / naturalness warnings
+    problems: list[str] = Field(default_factory=list)   # makes the proposal unusable
+    warnings: list[str] = Field(default_factory=list)   # usable, but check (naturalness etc.)
+    basis: str = ""                                      # timeline fingerprint it was made for
     naturalness: float | None = None                    # 0..1, filled by cut analysis
     context: str = ""                                    # e.g. surrounding transcript
 

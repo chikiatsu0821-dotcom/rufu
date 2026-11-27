@@ -10,6 +10,7 @@ from editai.core.config import AppStore, Settings
 from editai.ai.apply import apply_proposals
 from editai.ai.plan import ACTION_LABEL, Proposal
 from editai.core.project import Project
+from editai.timeline.ops import EditError, remap_interval
 from editai.timeline.session import STATE_KEY, EditSession
 
 
@@ -120,15 +121,47 @@ class AppContext(QObject):
     def apply_proposal_ids(self, ids: list[str]) -> int:
         """User approved these proposals: apply as ONE undoable step."""
         props = [p for p in (self.proposal(i) for i in ids) if p and p.status == "pending"]
-        if not props:
+        if not props or self.session is None:
             return 0
+        before = self.session.timeline.fingerprint()
+        if any(p.basis and p.basis != before for p in props):
+            raise EditError("提案を作った後にタイムラインが編集されたため、時間がずれている可能性があります。"
+                            "もう一度分析（または相談）してください。")
         kinds = sorted({ACTION_LABEL.get(p.action.type, p.action.type) for p in props})
         self.edit(f"提案を適用（{'・'.join(kinds)} {len(props)}件）", apply_proposals, props)
         for p in props:
             p.status = "applied"
             self.store.record_decision(p.source, p.action.type, True, p.action.reason)
+        self._remap_pending(before, [p for p in props if p.action.type == "cut_range"])
         self._save_proposals()
         return len(props)
+
+    def _remap_pending(self, basis: str, applied_cuts: list[Proposal]) -> None:
+        """Keep other proposals made for the same timeline valid after cuts were applied."""
+        after = self.session.timeline.fingerprint()
+        cuts = sorted(((p.action.start, p.action.end) for p in applied_cuts), reverse=True)
+        for q in self.proposals:
+            if q.status not in ("pending", "invalid") or q.basis != basis:
+                continue
+            a = q.action
+            if hasattr(a, "start") and hasattr(a, "end"):
+                span: tuple[float, float] | None = (a.start, a.end)
+                for t0, t1 in cuts:
+                    span = remap_interval(span[0], span[1], t0, t1, True) if span else None
+                if span is None:
+                    q.status = "invalid"
+                    q.problems = ["適用したカットで削除された部分です"]
+                else:
+                    a.start, a.end = span
+            elif hasattr(a, "at"):
+                t = a.at
+                for t0, t1 in cuts:
+                    if t >= t1:
+                        t -= t1 - t0
+                    elif t > t0:
+                        t = t0
+                a.at = t
+            q.basis = after
 
     def reject_proposal_ids(self, ids: list[str]) -> None:
         for p in (self.proposal(i) for i in ids):
