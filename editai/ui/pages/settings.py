@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-                               QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
-                               QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGroupBox,
+                               QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
+                               QPushButton, QScrollArea, QSpinBox, QVBoxLayout, QWidget)
 
+from editai.ai.ollama_client import OllamaError, ensure_local
 from editai.core import env_check
 from editai.core.config import PERFORMANCE_MODE_LABELS, PerformanceMode, Settings, data_dir
 from editai.ui.context import AppContext
@@ -16,7 +17,15 @@ class SettingsPage(QWidget):
         super().__init__()
         self.setObjectName("Page")
         self.ctx = ctx
-        lay = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        outer.addWidget(scroll)
+        inner = QWidget()
+        inner.setObjectName("Page")
+        scroll.setWidget(inner)
+        lay = QVBoxLayout(inner)
         lay.setContentsMargins(24, 20, 24, 20)
         lay.addWidget(page_header("設定", f"データフォルダ: {data_dir()}"))
 
@@ -49,6 +58,14 @@ class SettingsPage(QWidget):
         self.ffmpeg = QLineEdit()
         self.ffmpeg.setPlaceholderText("空欄ならPATHから自動検出")
         form.addRow("ffmpeg の場所", self.ffmpeg)
+        self.ollama = QLineEdit()
+        self.ollama.setToolTip("このPC上の Ollama のみ指定できます（外部送信防止）")
+        form.addRow("Ollama のアドレス", self.ollama)
+        self.cache_limit = QDoubleSpinBox()
+        self.cache_limit.setRange(0.5, 2000)
+        self.cache_limit.setSuffix(" GB")
+        self.cache_limit.setToolTip("プロジェクトごとのキャッシュ（音声解析など）の上限。古いものから自動削除します。")
+        form.addRow("キャッシュ上限", self.cache_limit)
         save = QPushButton("設定を保存")
         save.setObjectName("Primary")
         save.clicked.connect(self.save)
@@ -64,10 +81,28 @@ class SettingsPage(QWidget):
         b.clicked.connect(self.run_env_check)
         el.addWidget(b)
         el.addWidget(self.env_text)
-        note = QLabel("AI提案の採用・却下履歴の確認とリセットは Phase 4 で追加予定です。")
-        note.setObjectName("Dim")
-        el.addWidget(note)
         lay.addWidget(env, 1)
+
+        hist = QGroupBox("AI提案の採用・却下の履歴")
+        hl = QVBoxLayout(hist)
+        info = QLabel("提案の並び順を調整するためだけに使います（勝手に適用することはありません）。")
+        info.setObjectName("Dim")
+        hl.addWidget(info)
+        self.history_text = QPlainTextEdit()
+        self.history_text.setReadOnly(True)
+        self.history_text.setMinimumHeight(140)
+        hl.addWidget(self.history_text)
+        hb = QHBoxLayout()
+        b_show = QPushButton("履歴を表示")
+        b_show.clicked.connect(self.show_history)
+        b_reset = QPushButton("履歴をリセット…")
+        b_reset.setObjectName("Danger")
+        b_reset.clicked.connect(self.reset_history)
+        hb.addWidget(b_show)
+        hb.addStretch(1)
+        hb.addWidget(b_reset)
+        hl.addLayout(hb)
+        lay.addWidget(hist)
 
         self.load(ctx.settings)
 
@@ -78,6 +113,8 @@ class SettingsPage(QWidget):
         self.mode.setCurrentIndex(self.mode.findData(s.performance_mode.value))
         self.ffprobe.setText(s.ffprobe_path)
         self.ffmpeg.setText(s.ffmpeg_path)
+        self.ollama.setText(s.ollama_host)
+        self.cache_limit.setValue(s.cache_limit_gb)
 
     def save(self) -> None:
         try:
@@ -88,9 +125,12 @@ class SettingsPage(QWidget):
                             "backups_keep": self.backups.value(),
                             "performance_mode": self.mode.currentData(),
                             "ffprobe_path": self.ffprobe.text().strip(),
-                            "ffmpeg_path": self.ffmpeg.text().strip()})
+                            "ffmpeg_path": self.ffmpeg.text().strip(),
+                            "ollama_host": ensure_local(self.ollama.text().strip() or
+                                                        "http://127.0.0.1:11434"),
+                            "cache_limit_gb": self.cache_limit.value()})
             s.resolved_projects_dir()
-        except Exception as exc:
+        except (OllamaError, Exception) as exc:
             QMessageBox.warning(self, "設定エラー", str(exc))
             return
         self.ctx.update_settings(s)
@@ -108,3 +148,17 @@ class SettingsPage(QWidget):
         run_in_background(env_check.collect, s.ffmpeg_path, s.ffprobe_path, owner=self,
                           on_done=lambda r: self.env_text.setPlainText(env_check.format_report(r)),
                           on_error=lambda m: self.env_text.setPlainText(f"失敗: {m}"))
+
+    def show_history(self) -> None:
+        rows = self.ctx.store.decision_history()
+        rates = self.ctx.store.acceptance_rates()
+        lines = ["種類ごとの採用率: " + ", ".join(f"{k} {a}/{t}" for k, (a, t) in rates.items())] if rates else []
+        lines += [f"{r['at']}  {'採用' if r['accepted'] else '却下'}  {r['source']}/{r['action_type']}  {r['detail']}"
+                  for r in rows]
+        self.history_text.setPlainText("\n".join(lines) or "履歴はありません。")
+
+    def reset_history(self) -> None:
+        ans = QMessageBox.question(self, "履歴のリセット", "AI提案の採用・却下の履歴をすべて削除しますか？")
+        if ans == QMessageBox.StandardButton.Yes:
+            self.ctx.store.reset_decisions()
+            self.show_history()

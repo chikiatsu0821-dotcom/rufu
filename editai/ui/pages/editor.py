@@ -24,6 +24,7 @@ from editai.ui.clip_inspector import ClipInspector
 from editai.ui.context import AppContext
 from editai.ui.pages.common import placeholder_label
 from editai.ui.preview import PreviewController
+from editai.ui.proposals import ProposalPanel
 from editai.ui.timeline_widget import TimelineView
 from editai.ui.workers import run_in_background, run_with_progress
 from editai.video.probe import MediaInfo, format_duration, probe
@@ -134,8 +135,8 @@ class EditorPage(QWidget):
         self.history = QListWidget()
         self.right_tabs = QTabWidget()
         self.right_tabs.addTab(self.detail_stack, "詳細")
-        self.ai_tab_index = self.right_tabs.addTab(placeholder_label(
-            "AI提案\n\nAIの提案はここに表示され、\n採用・修正・却下を選べます。"), "AI提案")
+        self.proposal_panel = ProposalPanel(ctx, title="AI・分析・品質チェックの提案。チェックして適用、または却下できます。")
+        self.ai_tab_index = self.right_tabs.addTab(self.proposal_panel, "提案")
         self.right_tabs.addTab(self.history, "編集履歴")
         self.right_tabs.setMinimumWidth(250)
 
@@ -387,6 +388,12 @@ class EditorPage(QWidget):
     def redo(self) -> None:
         if self.ctx.session and (label := self.ctx.session.redo()):
             self.ctx.message.emit(f"やり直しました: {label}")
+
+    def focus_range(self) -> tuple[float, float] | None:
+        cv = self.timeline_view.canvas
+        if cv.mark_in is not None and cv.mark_out is not None and cv.mark_out > cv.mark_in:
+            return (cv.mark_in, cv.mark_out)
+        return None
 
     def mark_in(self) -> None:
         self.timeline_view.canvas.mark_in = self.preview.position

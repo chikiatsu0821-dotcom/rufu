@@ -54,6 +54,10 @@ class Settings(BaseModel):
     detail_mode: bool = False  # 標準モード / 詳細モード
     ffmpeg_path: str = ""      # 空なら PATH から探す
     ffprobe_path: str = ""
+    ollama_host: str = "http://127.0.0.1:11434"
+    ai_model: str = ""          # chosen from installed Ollama models (never hard-coded)
+    whisper_model: str = ""     # chosen by the user (Phase 5)
+    cache_limit_gb: float = Field(default=20.0, ge=0.5, le=2000)
 
     def resolved_projects_dir(self) -> Path:
         p = Path(self.projects_dir) if self.projects_dir else data_dir() / "projects"
@@ -88,6 +92,48 @@ class AppStore:
                 """
             )
             self.conn.commit()
+        if version < 2:
+            self.conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS ai_decisions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    at TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    action_type TEXT NOT NULL,
+                    accepted INTEGER NOT NULL,
+                    detail TEXT NOT NULL DEFAULT ''
+                );
+                PRAGMA user_version = 2;
+                """
+            )
+            self.conn.commit()
+
+    # --- AI decision history (補助的な好みの学習) ----------------------------
+    def record_decision(self, source: str, action_type: str, accepted: bool, detail: str = "") -> None:
+        from datetime import datetime
+
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO ai_decisions(at, source, action_type, accepted, detail) VALUES(?,?,?,?,?)",
+                (datetime.now().isoformat(timespec="seconds"), source, action_type, int(accepted),
+                 detail[:500]))
+
+    def decision_history(self, limit: int = 500) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT at, source, action_type, accepted, detail FROM ai_decisions "
+            "ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def acceptance_rates(self) -> dict[str, tuple[int, int]]:
+        """action_type -> (accepted, total). Used only to rank suggestions, never to auto-apply."""
+        rows = self.conn.execute(
+            "SELECT action_type, SUM(accepted), COUNT(*) FROM ai_decisions GROUP BY action_type"
+        ).fetchall()
+        return {r[0]: (int(r[1] or 0), int(r[2])) for r in rows}
+
+    def reset_decisions(self) -> None:
+        with self.conn:
+            self.conn.execute("DELETE FROM ai_decisions")
 
     # --- settings -------------------------------------------------------
     def load_settings(self) -> Settings:

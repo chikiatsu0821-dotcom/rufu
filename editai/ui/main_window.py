@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QInputDialog, QLabel, QListWidget, Q
 from editai import APP_NAME
 from editai.core.project import Project, ProjectError
 from editai.ui.context import AppContext
+from editai.ui.pages.assistant import AssistantPage
 from editai.ui.pages.common import PlaceholderPage
 from editai.ui.pages.editor import EditorPage
 from editai.ui.pages.home import HomePage
@@ -73,8 +74,11 @@ class MainWindow(QMainWindow):
         self.editor = EditorPage(self.ctx)
         self.settings_page = SettingsPage(self.ctx)
         self.multiview = MultiViewPage(self.ctx)
+        self.assistant = AssistantPage(self.ctx, focus_provider=self.editor.focus_range,
+                                       sound_names=self.sound_names)
         built = {"home": self.home, "projects": self.projects, "editor": self.editor,
-                 "multiview": self.multiview, "settings": self.settings_page}
+                 "multiview": self.multiview, "assistant": self.assistant,
+                 "settings": self.settings_page}
         for key, label in PAGES:
             page = built.get(key) or PlaceholderPage(*PLACEHOLDERS[key])
             self.pages[key] = page
@@ -108,6 +112,12 @@ class MainWindow(QMainWindow):
             page.request_open_project.connect(self.open_project)
         self.home.request_page.connect(self.go_to)
 
+        self.ctx.seek_requested.connect(self._seek_in_editor)
+        self._gpu_text = ""
+        self._gpu_timer = QTimer(self)
+        self._gpu_timer.timeout.connect(self._poll_gpu)
+        self._gpu_timer.start(5000)
+        self._poll_gpu()
         psutil.cpu_percent(None)
         self._res_timer = QTimer(self)
         self._res_timer.timeout.connect(self._update_resources)
@@ -146,10 +156,33 @@ class MainWindow(QMainWindow):
         self.project_status.setText(f"プロジェクト: {project.name}   [{project.root}]")
         self.setWindowTitle(f"{project.name} - {APP_NAME}")
 
+    def sound_names(self) -> list[str]:
+        return []  # replaced when the sound library is available (Phase 8)
+
+    def _seek_in_editor(self, t: float) -> None:
+        self.go_to("editor")
+        self.editor.preview.seek(t)
+
+    def _poll_gpu(self) -> None:
+        from editai.core.env_check import query_nvidia_gpus
+        from editai.ui.workers import run_in_background
+
+        def done(gpus):
+            if not gpus:
+                self._gpu_text = ""
+                return
+            g = gpus[0]
+            free = g.vram_total_mb - g.vram_used_mb
+            warn = "  ⚠GPU高負荷" if (g.utilization_pct or 0) > 90 or free < 1000 else ""
+            self._gpu_text = (f"   GPU {g.utilization_pct if g.utilization_pct is not None else '-'}%  "
+                              f"VRAM {g.vram_used_mb / 1024:.1f}/{g.vram_total_mb / 1024:.0f} GB{warn}")
+        run_in_background(query_nvidia_gpus, owner=self, on_done=done)
+
     def _update_resources(self) -> None:
         vm = psutil.virtual_memory()
         self.resource_status.setText(
-            f"CPU {psutil.cpu_percent(None):.0f}%   RAM {vm.used / 1024**3:.1f}/{vm.total / 1024**3:.0f} GB")
+            f"CPU {psutil.cpu_percent(None):.0f}%   RAM {vm.used / 1024**3:.1f}/{vm.total / 1024**3:.0f} GB"
+            + self._gpu_text)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         try:

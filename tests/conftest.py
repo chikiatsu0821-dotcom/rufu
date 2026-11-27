@@ -1,8 +1,12 @@
 import os
+import threading
+from http.server import HTTPServer
 import shutil
 import subprocess
 
 import pytest
+
+from tests.fakes import DEFAULT_REPLY, FakeOllama
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -54,3 +58,16 @@ def media_copy(media_dir, tmp_path):
     dst = tmp_path / "src_media"
     shutil.copytree(media_dir, dst)
     return dst
+
+
+@pytest.fixture
+def fake_ollama():
+    srv = HTTPServer(("127.0.0.1", 0), FakeOllama)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    FakeOllama.seen = []
+    FakeOllama.reply = dict(DEFAULT_REPLY)
+    yield f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+
+

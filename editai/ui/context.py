@@ -7,6 +7,8 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from editai.core.config import AppStore, Settings
+from editai.ai.apply import apply_proposals
+from editai.ai.plan import ACTION_LABEL, Proposal
 from editai.core.project import Project
 from editai.timeline.session import STATE_KEY, EditSession
 
@@ -18,6 +20,8 @@ class AppContext(QObject):
     autosaved = Signal(str)           # time string
     message = Signal(str)             # transient status-bar message
     timeline_changed = Signal()       # any edit / undo / redo
+    proposals_changed = Signal()
+    seek_requested = Signal(float)    # e.g. "preview this proposal"
 
     def __init__(self, store: AppStore | None = None):
         super().__init__()
@@ -25,6 +29,7 @@ class AppContext(QObject):
         self.settings: Settings = self.store.load_settings()
         self.project: Project | None = None
         self.session: EditSession | None = None
+        self.proposals: list[Proposal] = []
         self.autosave_timer = QTimer(self)
         self.autosave_timer.timeout.connect(self.autosave_now)
         self._apply_autosave_interval()
@@ -61,6 +66,10 @@ class AppContext(QObject):
         except Exception as exc:  # corrupted timeline state: keep project usable, start empty
             self.message.emit(f"タイムラインを読み込めませんでした（空で開始）: {exc}")
             self.session = EditSession(on_change=self._on_timeline_change)
+        try:
+            self.proposals = [Proposal.model_validate(x) for x in project.get_state("proposals", [])]
+        except Exception:
+            self.proposals = []
         self.store.touch_recent(project.root, project.name)
         self.autosave_timer.start()
         self.project_opened.emit(project)
@@ -75,6 +84,7 @@ class AppContext(QObject):
             self.project.close()
             self.project = None
             self.session = None
+            self.proposals = []
             self.project_closed.emit()
 
     def _on_timeline_change(self) -> None:
@@ -89,6 +99,55 @@ class AppContext(QObject):
         if self.session is None:
             raise RuntimeError("プロジェクトが開かれていません。")
         return self.session.apply(label, fn, *args, **kwargs)
+
+    # --- proposals (AI / analysis / quality) ------------------------------
+    def _save_proposals(self) -> None:
+        if self.project is not None:
+            self.project.set_state("proposals", [p.model_dump(mode="json") for p in self.proposals[-500:]])
+            self.project.save()
+        self.proposals_changed.emit()
+
+    def add_proposals(self, props: list[Proposal], replace_source: str | None = None) -> None:
+        if replace_source:
+            self.proposals = [p for p in self.proposals
+                              if not (p.source == replace_source and p.status == "pending")]
+        self.proposals.extend(props)
+        self._save_proposals()
+
+    def proposal(self, pid: str) -> Proposal | None:
+        return next((p for p in self.proposals if p.id == pid), None)
+
+    def apply_proposal_ids(self, ids: list[str]) -> int:
+        """User approved these proposals: apply as ONE undoable step."""
+        props = [p for p in (self.proposal(i) for i in ids) if p and p.status == "pending"]
+        if not props:
+            return 0
+        kinds = sorted({ACTION_LABEL.get(p.action.type, p.action.type) for p in props})
+        self.edit(f"提案を適用（{'・'.join(kinds)} {len(props)}件）", apply_proposals, props)
+        for p in props:
+            p.status = "applied"
+            self.store.record_decision(p.source, p.action.type, True, p.action.reason)
+        self._save_proposals()
+        return len(props)
+
+    def reject_proposal_ids(self, ids: list[str]) -> None:
+        for p in (self.proposal(i) for i in ids):
+            if p and p.status in ("pending", "invalid"):
+                p.status = "rejected"
+                self.store.record_decision(p.source, p.action.type, False, p.action.reason)
+        self._save_proposals()
+
+    def replace_proposal_action(self, pid: str, action) -> None:
+        p = self.proposal(pid)
+        if p:
+            p.action = action
+            p.problems = []
+            p.status = "pending"
+            self._save_proposals()
+
+    def clear_finished_proposals(self) -> None:
+        self.proposals = [p for p in self.proposals if p.status in ("pending", "invalid")]
+        self._save_proposals()
 
     def autosave_now(self) -> None:
         if self.project is None:
