@@ -8,13 +8,15 @@
 
 from __future__ import annotations
 
+import functools
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from editai.timeline.model import EPS, Timeline
@@ -25,6 +27,30 @@ MAX_INPUTS_PER_CHUNK = 60
 
 class RenderError(RuntimeError):
     pass
+
+
+# FFmpeg 7.0 added "-/filter_complex <file>" and deprecated "-filter_complex_script";
+# FFmpeg 8.0 removed the old option. Pick the one the installed build understands.
+NEW_SCRIPT_OPTION = "-/filter_complex"
+OLD_SCRIPT_OPTION = "-filter_complex_script"
+
+
+@functools.lru_cache(maxsize=8)
+def ffmpeg_major_version(exe: str) -> int | None:
+    """Major version of an ffmpeg executable, or None if unknown (e.g. git builds)."""
+    try:
+        r = subprocess.run([exe, "-hide_banner", "-version"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=10,
+                           creationflags=_CREATE_NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"ffmpeg version n?(\d+)\.", r.stdout)
+    return int(m.group(1)) if m else None
+
+
+def filter_script_option(major: int | None) -> str:
+    """Option that reads a filter graph from a file. Unknown versions are treated as new."""
+    return OLD_SCRIPT_OPTION if major is not None and major < 7 else NEW_SCRIPT_OPTION
 
 
 @dataclass
@@ -115,8 +141,11 @@ def _fmt(x: float) -> str:
 
 
 def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float,
-                s: RenderSettings, out: Path, script: Path) -> list[str]:
-    """Return ffmpeg args (without the executable) rendering [t0, t1) to out."""
+                s: RenderSettings, out: Path, script: Path,
+                script_option: str = NEW_SCRIPT_OPTION, video_only: bool = False) -> list[str]:
+    """Return ffmpeg args (without the executable) rendering [t0, t1) to out.
+    video_only=True renders the picture without sound (render_timeline muxes the sound
+    from a separate audio-only pass; see D-021)."""
     inputs: list[str] = []
     filters: list[str] = []
     n_in = 0
@@ -132,7 +161,10 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
             filters.append(
                 f"[{n_in}:v:0]scale={s.width}:{s.height}:force_original_aspect_ratio=decrease,"
                 f"pad={s.width}:{s.height}:(ow-iw)/2:(oh-ih)/2,fps={_fmt(s.fps)},setsar=1,"
-                f"format=yuv420p,trim=duration={_fmt(dur)},setpts=PTS-STARTPTS[{lab}]")
+                # tpad: a source that ends a few frames early must not shorten the segment,
+                # or every later segment would slide earlier (picture/sound drift).
+                f"format=yuv420p,tpad=stop_mode=clone:stop_duration={_fmt(dur)},"
+                f"trim=duration={_fmt(dur)},setpts=PTS-STARTPTS[{lab}]")
             n_in += 1
         vlabels.append(f"[{lab}]")
     total = t1 - t0
@@ -161,6 +193,14 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
     else:
         filters.append(f"{''.join(vlabels)}concat=n={len(vlabels)}:v=1:a=0{vpost}[vout]")
 
+    if video_only and not s.audio_only:
+        script.write_text(";\n".join(filters), encoding="utf-8")
+        return ["-hide_banner", "-nostdin", "-y", *inputs, script_option, str(script),
+                "-map", "[vout]", "-an",
+                "-c:v", s.video_codec, "-preset", s.preset, "-crf", str(s.crf), "-pix_fmt", "yuv420p",
+                "-r", _fmt(s.fps), "-t", _fmt(total),
+                "-progress", "pipe:1", "-nostats", str(out)]
+
     main_l, duck_l = [], []
     for k, ap in enumerate(audio_pieces(tl, t0, t1)):
         inputs += ["-ss", _fmt(ap.src_in), "-t", _fmt(ap.dur), "-i", str(media_paths[ap.media_id])]
@@ -174,7 +214,10 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
             chain += f",afade=t=out:st={_fmt(ap.dur - fo)}:d={_fmt(fo)}"
         delay = int(round(ap.t0 * 1000))
         if delay > 0:
-            chain += f",adelay={delay}:all=1"
+            # FFmpeg 9 keeps the old timestamps on adelay's output, and amix then drops the
+            # delayed piece (the chunk ends early and its last sentence goes missing).
+            # Renumber the timestamps from the sample count so amix sees the delay. (D-021)
+            chain += f",adelay={delay}:all=1,asetpts=N/SR/TB"
         filters.append(chain + f"[a{k}]")
         (duck_l if ap.duck else main_l).append(f"[a{k}]")
         n_in += 1
@@ -201,11 +244,11 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
 
     script.write_text(";\n".join(filters), encoding="utf-8")
     if s.audio_only:
-        return ["-hide_banner", "-nostdin", "-y", *inputs, "-filter_complex_script", str(script),
+        return ["-hide_banner", "-nostdin", "-y", *inputs, script_option, str(script),
                 "-map", "[aout]", "-c:a", "pcm_s16le", "-ar", str(s.sample_rate), "-t", _fmt(total),
                 "-progress", "pipe:1", "-nostats", str(out)]
     return ["-hide_banner", "-nostdin", "-y", *inputs,
-            "-filter_complex_script", str(script),
+            script_option, str(script),
             "-map", "[vout]", "-map", "[aout]",
             "-c:v", s.video_codec, "-preset", s.preset, "-crf", str(s.crf), "-pix_fmt", "yuv420p",
             "-r", _fmt(s.fps),
@@ -237,15 +280,17 @@ def render_timeline(tl: Timeline, media_paths: dict[int, Path], out: Path,
                     progress: Callable[[float], None] | None = None,
                     cancel: threading.Event | None = None) -> Path:
     s = settings or RenderSettings()
+    # Safety checks first: never touch a source file, whatever else is wrong.
+    out = Path(out).resolve()
+    sources = {Path(p).resolve() for p in media_paths.values()}
+    if out in sources:
+        raise RenderError("書き出し先が元素材と同じです。元ファイルは上書きできません。")
     exe = ffmpeg or shutil.which("ffmpeg")
     if not exe:
         raise RenderError("ffmpeg が見つかりません。")
     if tl.duration <= 0:
         raise RenderError("タイムラインが空です。")
-    out = Path(out).resolve()
-    sources = {Path(p).resolve() for p in media_paths.values()}
-    if out in sources:
-        raise RenderError("書き出し先が元素材と同じです。元ファイルは上書きできません。")
+    script_option = filter_script_option(ffmpeg_major_version(exe))
     used = {c.media_id for c in tl.clips}
     missing = [str(media_paths.get(m, m)) for m in used
                if m not in media_paths or not Path(media_paths[m]).exists()]
@@ -254,23 +299,49 @@ def render_timeline(tl: Timeline, media_paths: dict[int, Path], out: Path,
     out.parent.mkdir(parents=True, exist_ok=True)
     total = tl.duration
     ranges = chunk_ranges(tl)
-    with tempfile.TemporaryDirectory(prefix="editai_render_") as tmp:
-        tmpdir = Path(tmp)
-        parts = []
-        done = 0.0
+    # Picture and sound are rendered in separate passes and muxed at the end (D-021):
+    # FFmpeg 9 can stall for good when one process decodes many pieces of both, and
+    # joining the sound as sample-exact WAV avoids AAC gaps at chunk borders.
+    a_set = replace(s, audio_only=True)
+    v_share = 0.0 if s.audio_only else 0.85
+
+    def report(base: float, share: float, sec: float) -> None:
+        if progress:
+            progress(min(1.0, base + share * sec / total))
+
+    def pass_(kind: str, tmpdir: Path, single_out: Path | None) -> Path:
+        ext = ".wav" if kind == "audio" else ".mp4"
+        base, share = (0.0, v_share) if kind == "video" else (v_share, (1.0 - v_share) * 0.9)
+        parts, done = [], 0.0
         for i, (a, b) in enumerate(ranges):
-            ext = ".wav" if s.audio_only else ".mp4"
-            part = out if len(ranges) == 1 else tmpdir / f"part{i:04d}{ext}"
-            args = build_chunk(tl, media_paths, a, b, s, part, tmpdir / f"graph{i}.txt")
-            _run_ffmpeg([exe, *args], lambda sec, a=a: progress and progress(
-                min(1.0, (done + sec) / total)), cancel)
+            part = single_out if (single_out and len(ranges) == 1) else tmpdir / f"{kind}{i:04d}{ext}"
+            args = build_chunk(tl, media_paths, a, b, a_set if kind == "audio" else s, part,
+                               tmpdir / f"{kind}_graph{i}.txt", script_option,
+                               video_only=kind == "video")
+            _run_ffmpeg([exe, *args], lambda sec, d=done: report(base, share, d + sec), cancel)
             done += b - a
             parts.append(part)
-        if len(parts) > 1:
-            lst = tmpdir / "list.txt"
-            lst.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
-            _run_ffmpeg([exe, "-hide_banner", "-nostdin", "-y", "-f", "concat", "-safe", "0",
-                         "-i", str(lst), "-c", "copy", *([] if s.audio_only else ["-movflags", "+faststart"]),
+        if len(parts) == 1:
+            return parts[0]
+        joined = single_out or tmpdir / f"{kind}_all{ext}"
+        lst = tmpdir / f"{kind}_list.txt"
+        lst.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
+        _run_ffmpeg([exe, "-hide_banner", "-nostdin", "-y", "-f", "concat", "-safe", "0",
+                     "-i", str(lst), "-c", "copy", "-progress", "pipe:1", "-nostats", str(joined)],
+                    None, cancel)
+        return joined
+
+    with tempfile.TemporaryDirectory(prefix="editai_render_") as tmp:
+        tmpdir = Path(tmp)
+        if s.audio_only:
+            pass_("audio", tmpdir, out)
+        else:
+            video = pass_("video", tmpdir, None)
+            sound = pass_("audio", tmpdir, None)
+            _run_ffmpeg([exe, "-hide_banner", "-nostdin", "-y", "-i", str(video), "-i", str(sound),
+                         "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+                         "-c:a", "aac", "-b:a", s.audio_bitrate, "-ar", str(s.sample_rate),
+                         "-t", _fmt(total), "-movflags", "+faststart",
                          "-progress", "pipe:1", "-nostats", str(out)], None, cancel)
     if progress:
         progress(1.0)

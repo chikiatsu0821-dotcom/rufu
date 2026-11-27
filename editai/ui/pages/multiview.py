@@ -664,6 +664,15 @@ class MultiViewPage(QWidget):
             local = t - m.offset
             return local if media and 0 <= local < (media.duration or 0) else None
 
+    @staticmethod
+    def _set_label(lab, m: Member, local: float | None, current: str | None) -> None:
+        if local is None:
+            text = f"{m.name}（録画なし）"
+        else:
+            text = m.name + ("  ● 表示中" if m.id == current else "")
+        if lab.text() != text:
+            lab.setText(text)
+
     def seek(self, t: float) -> None:
         dur = self._duration() or max((m.offset + (self.ctx.project.get_media(m.media_id).duration or 0)
                                        for m in self.mv().members), default=0.0)
@@ -675,12 +684,11 @@ class MultiViewPage(QWidget):
                 continue
             pl, _ao, vw, lab = self.players[m.id]
             local = self._local_time(m, self.position)
+            self._set_label(lab, m, local, current)
             if local is None:
                 pl.pause()
-                lab.setText(f"{m.name}（録画なし）")
             else:
                 pl.setPosition(int(local * 1000))
-                lab.setText(m.name + ("  ● 表示中" if m.id == current else ""))
                 if self.playing:
                     pl.play()
         self.slider.blockSignals(True)
@@ -717,11 +725,14 @@ class MultiViewPage(QWidget):
             self.pause()
         # resync players that drifted (> 150 ms) and update labels
         mv = self.mv()
+        current = mops.angle_at(self.ctx.session.timeline, self.position) if self._has_program() else None
         for m in mv.members:
             if m.id not in self.players:
                 continue
-            pl = self.players[m.id][0]
+            pl, _ao, _vw, lab = self.players[m.id]
             local = self._local_time(m, self.position)
+            # recordings that start later must lose "（録画なし）" once they begin
+            self._set_label(lab, m, local, current)
             if local is None:
                 pl.pause()
             elif abs(pl.position() / 1000 - local) > 0.15:

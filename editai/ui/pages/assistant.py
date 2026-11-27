@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt, Signal
 
 from editai.ai import director
 from editai.ai.ollama_client import OllamaClient, OllamaError
-from editai.ai.resources import decide, snapshot
+from editai.ai.resources import decide, snapshot, vram_held_mb
 from editai.subtitles.model import transcript_for_ai
 from editai.ui.context import AppContext
 from editai.ui.pages.common import page_header
@@ -99,9 +99,21 @@ class AssistantPage(QWidget):
         except OllamaError as exc:
             self.status.setText(f"⚠ {exc}")
             return
+        # Only the latest refresh may update the list: an older request (e.g. to a previous
+        # Ollama address) can finish later and must not overwrite the newer result.
+        self._models_request = getattr(self, "_models_request", 0) + 1
+        req = self._models_request
+
+        def done(models) -> None:
+            if req == self._models_request:
+                self._models_loaded(models)
+
+        def failed(msg: str) -> None:
+            if req == self._models_request:
+                self.status.setText(f"⚠ {msg}")
+
         run_in_background(lambda: (c.is_running() and c.list_models()) or None, owner=self,
-                          on_done=self._models_loaded,
-                          on_error=lambda m: self.status.setText(f"⚠ {m}"))
+                          on_done=done, on_error=failed)
 
     def _models_loaded(self, models) -> None:
         self.model.blockSignals(True)
@@ -119,7 +131,9 @@ class AssistantPage(QWidget):
             i = self.model.findData(self.ctx.settings.ai_model)
             self.model.setCurrentIndex(max(0, i))
         self.model.blockSignals(False)
-        if self.model.count() and not self.ctx.settings.ai_model:
+        # The saved model may be unset or no longer installed (or installed on another Ollama):
+        # keep the setting in step with what the list shows, never a model that is not there.
+        if self.model.count() and self.model.currentData() != self.ctx.settings.ai_model:
             self._model_chosen()
 
     def _model_chosen(self) -> None:
@@ -147,9 +161,26 @@ class AssistantPage(QWidget):
             QMessageBox.information(self, "AIアシスタント", "動画編集画面で IN と OUT を指定してください。")
             return
         model = self.model.currentData() or self.ctx.settings.ai_model
-        snap = snapshot()
-        d = decide("llm", self.ctx.settings.performance_mode, snap, user_forced=forced)
+        try:
+            client = self.client()
+        except OllamaError as exc:
+            QMessageBox.warning(self, "AIアシスタント", str(exc))
+            return
+        mode = self.ctx.settings.performance_mode
+        self.b_send.setEnabled(False)
+
+        def check_resources():   # worker thread: nvidia-smi and Ollama may take a moment
+            snap = snapshot()
+            snap.reclaimable_vram_mb = vram_held_mb(client.loaded_models(), model)
+            return decide("llm", mode, snap, user_forced=forced)
+
+        run_in_background(check_resources, owner=self,
+                          on_done=lambda d: self._start(d, client, model, text),
+                          on_error=self._failed)
+
+    def _start(self, d, client: OllamaClient, model: str, text: str) -> None:
         if not d.allowed:
+            self.b_send.setEnabled(True)
             ans = QMessageBox.question(self, "AI処理を待機中", d.message + "\n\n今すぐ実行しますか？")
             if ans == QMessageBox.StandardButton.Yes:
                 self.send(forced=True)
@@ -159,12 +190,6 @@ class AssistantPage(QWidget):
         cpu_only = self.cpu_only.isChecked() or not d.use_gpu
         rates = self.ctx.store.acceptance_rates()
         ctxdata = self.build_context()
-        try:
-            client = self.client()
-        except OllamaError as exc:
-            QMessageBox.warning(self, "AIアシスタント", str(exc))
-            return
-        self.b_send.setEnabled(False)
         self.answer.setPlainText("考えています…（ローカルAIのため時間がかかる場合があります）")
         run_in_background(director.ask, client, model, text, ctxdata, cpu_only, rates, owner=self,
                           on_done=self._answered, on_error=self._failed)

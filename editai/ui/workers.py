@@ -27,6 +27,7 @@ class Worker(QRunnable):
         self.signals = WorkerSignals()
 
     def run(self) -> None:  # executed in a pool thread
+        signals = self.signals   # keep a reference for the whole run
         try:
             result = self.fn(*self.args, **self.kwargs)
         except Exception as exc:  # report, never crash the app
@@ -35,9 +36,18 @@ class Worker(QRunnable):
                 log.warning("background task failed: %s", msg)
             else:
                 log.exception("unexpected error in background task")
-            self.signals.failed.emit(msg)
+            self._emit(signals.failed, msg)
         else:
-            self.signals.finished.emit(result)
+            self._emit(signals.finished, result)
+
+    @staticmethod
+    def _emit(signal, value) -> None:
+        # If the app (or a test) has already torn down Qt objects, there is nobody left to
+        # receive the result; don't let that surface as an error from the thread pool.
+        try:
+            signal.emit(value)
+        except RuntimeError as exc:
+            log.debug("background result dropped: %s", exc)
 
 
 _keep_alive: set[Worker] = set()

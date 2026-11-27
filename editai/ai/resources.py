@@ -32,12 +32,15 @@ class ResourceSnapshot:
     vram_used_mb: int | None = None
     vram_total_mb: int | None = None
     capcut_running: bool = False
+    # VRAM already held by the model we are about to use (Ollama keeps it loaded for a
+    # while). It is "used" for nvidia-smi but available to the next request of that model.
+    reclaimable_vram_mb: int = 0
 
     @property
     def vram_free_mb(self) -> int | None:
         if self.vram_total_mb is None or self.vram_used_mb is None:
             return None
-        return self.vram_total_mb - self.vram_used_mb
+        return self.vram_total_mb - self.vram_used_mb + self.reclaimable_vram_mb
 
     @property
     def ram_free_gb(self) -> float:
@@ -52,6 +55,18 @@ def capcut_running() -> bool:
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     return False
+
+
+def vram_held_mb(loaded_models: list[dict], model: str) -> int:
+    """VRAM (MB) that Ollama's /api/ps reports for ``model`` (0 if it is not loaded)."""
+    total = 0
+    for m in loaded_models:
+        if model and (m.get("name") == model or m.get("model") == model):
+            try:
+                total += int(m.get("size_vram") or 0)
+            except (TypeError, ValueError):
+                continue
+    return total // (1024 * 1024)
 
 
 def snapshot(with_gpu: bool = True) -> ResourceSnapshot:

@@ -19,6 +19,7 @@ import numpy as np
 SR = 4000                  # analysis sample rate (0.25 ms resolution)
 AGREE_TOL = 0.02           # seconds: offsets closer than this agree
 LOW_CONFIDENCE = 0.6
+DISAGREE_SHARE = 0.25      # a conflicting pair counts if its peak is ≥ 25 % of the best one
 
 
 @dataclass
@@ -104,7 +105,12 @@ def combine(pairs: list[PairResult]) -> tuple[float, float, str]:
     conf = top.confidence
     if len(group) >= 2:   # independent agreement boosts confidence
         conf = min(1.0, conf + 0.15 * (len(group) - 1))
-    disagree = [q for q in pairs if q not in group and q.confidence > 0.5]
+    # A clue only contradicts the result if it is comparably strong. Unrelated tracks
+    # (e.g. one player's mic vs the game sound) reach z≈30-90 on real speech/game audio,
+    # while true matches score in the hundreds to thousands; those weak peaks must not
+    # force a manual check when several strong pairs agree (seen on Windows test data).
+    disagree = [q for q in pairs if q not in group and q.confidence > 0.5
+                and q.score >= DISAGREE_SHARE * top.score]
     if disagree:  # strong clues point to different offsets -> always ask the user
         conf = min(conf * 0.6, LOW_CONFIDENCE - 0.05)
     method = f"音声波形の照合（{len(group)}組の一致）"

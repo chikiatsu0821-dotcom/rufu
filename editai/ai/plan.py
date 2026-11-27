@@ -165,6 +165,12 @@ class Proposal(BaseModel):
         return getattr(self.action, "end", None)
 
 
+# Safety: a single AI cut may not remove more than this share of the timeline, and all AI cuts
+# of one answer together may not either (see validate_into_proposals). Small local models
+# sometimes answer "make it snappier" with a cut covering the whole video.
+MAX_AI_CUT_SHARE = 0.5
+
+
 def check_action(a, tl: Timeline, members: dict[str, str], sounds: set[str] | None = None
                  ) -> list[str]:
     """Return problems that make the action unusable on this timeline."""
@@ -177,6 +183,11 @@ def check_action(a, tl: Timeline, members: dict[str, str], sounds: set[str] | No
             p.append("動画の長さを超えています")
     if hasattr(a, "at") and a.at > dur + 1e-3:
         p.append("動画の長さを超えています")
+    if a.type == "cut_range" and dur > 0:
+        share = (min(a.end, dur) - max(a.start, 0.0)) / dur
+        if share > MAX_AI_CUT_SHARE:
+            p.append(f"動画の {share:.0%} を一度に削除する提案のため使えません"
+                     "（大きく削る場合は手動で範囲を選んでください）")
     if a.type == "switch_view" and a.member not in members:
         p.append(f"「{a.member}」というメンバーはいません")
     if a.type in ("set_track_volume", "mute_track") and a.track not in {t.name for t in tl.tracks}:

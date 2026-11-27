@@ -1,7 +1,8 @@
 import pytest
 
-from editai.render.ffmpeg_render import (RenderError, RenderSettings, audio_pieces,
-                                         chunk_ranges, render_timeline, video_segments)
+from editai.render.ffmpeg_render import (NEW_SCRIPT_OPTION, OLD_SCRIPT_OPTION, RenderError,
+                                         RenderSettings, audio_pieces, build_chunk, chunk_ranges,
+                                         filter_script_option, render_timeline, video_segments)
 from editai.timeline import ops
 from editai.timeline.model import Timeline
 from editai.video.probe import probe
@@ -12,6 +13,25 @@ def make_tl():
     tl = Timeline()
     ops.add_media(tl, 1, "video", 2.0, 3)
     return tl
+
+
+@pytest.mark.parametrize("major, expected", [
+    (6, OLD_SCRIPT_OPTION), (7, NEW_SCRIPT_OPTION), (8, NEW_SCRIPT_OPTION),
+    (9, NEW_SCRIPT_OPTION), (None, NEW_SCRIPT_OPTION),
+])
+def test_filter_script_option_by_ffmpeg_version(major, expected):
+    # FFmpeg 8 removed -filter_complex_script; 6.x does not know -/filter_complex.
+    assert filter_script_option(major) == expected
+
+
+def test_build_chunk_uses_given_script_option(tmp_path):
+    tl = make_tl()
+    args = build_chunk(tl, {1: tmp_path / "a.mp4"}, 0, 2.0, RenderSettings(),
+                       tmp_path / "o.mp4", tmp_path / "g.txt", OLD_SCRIPT_OPTION)
+    assert OLD_SCRIPT_OPTION in args and NEW_SCRIPT_OPTION not in args
+    args = build_chunk(tl, {1: tmp_path / "a.mp4"}, 0, 2.0, RenderSettings(),
+                       tmp_path / "o.mp4", tmp_path / "g.txt")
+    assert NEW_SCRIPT_OPTION in args and OLD_SCRIPT_OPTION not in args
 
 
 def test_video_segments_merge_and_gaps():
@@ -71,6 +91,28 @@ def test_render_mixes_all_tracks(tmp_path, media_dir):
     assert info.audio_track_count == 1                  # mixed down
     assert info.duration == pytest.approx(1.6, abs=0.1)
     assert seen and seen[-1] == 1.0
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("delayed_first", [True, False])
+def test_delayed_audio_piece_is_not_dropped(tmp_path, media_dir, delayed_first):
+    # Regression (D-021): with FFmpeg 9, a piece placed later in the chunk (adelay) was
+    # dropped by amix, so the export ended early and the last sentence after a cut vanished.
+    import subprocess
+
+    import numpy as np
+    tl = make_tl()
+    ops.delete_range(tl, 0.5, 0.8)        # second piece starts 0.5 s into the chunk
+    if delayed_first:
+        tl.clips.reverse()                # input order seen in real multi-track projects
+    out = render_timeline(tl, {1: media_dir / "player_a.mp4"}, tmp_path / "a.wav",
+                          RenderSettings(audio_only=True))
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-ac", "1", "-ar", "8000",
+                        "-f", "s16le", "-"], capture_output=True, check=True)
+    x = np.frombuffer(r.stdout, np.int16).astype(np.float32) / 32768
+    assert len(x) / 8000 == pytest.approx(1.7, abs=0.03)
+    tail = x[int(1.2 * 8000):int(1.6 * 8000)]       # inside the delayed piece
+    assert np.sqrt(np.mean(tail ** 2)) > 0.05
 
 
 @needs_ffmpeg

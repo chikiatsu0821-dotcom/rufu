@@ -6,7 +6,7 @@ from editai.ai import director
 from editai.ai.apply import apply_proposals
 from editai.ai.ollama_client import OllamaClient, OllamaError, ensure_local
 from editai.ai.plan import PlanParseError, Proposal, parse_plan
-from editai.ai.resources import GPU_LOCK, Decision, ResourceSnapshot, decide
+from editai.ai.resources import GPU_LOCK, Decision, ResourceSnapshot, decide, vram_held_mb
 from editai.core.config import AppStore, PerformanceMode
 from editai.multicam import ops as mops
 from editai.multicam.model import Member, MultiView, TrackAssignment
@@ -58,6 +58,23 @@ def test_check_against_timeline():
     ]})
     props = director.validate_into_proposals(plan, ctx)
     assert [p.status for p in props] == ["invalid", "pending", "invalid", "invalid", "pending"]
+
+
+def test_ai_cuts_may_not_remove_most_of_the_video():
+    # Seen with qwen2.5:7b on Windows: "make it snappier" -> cut 0:00-end (the whole video).
+    tl = mv_timeline()   # 60 s
+    ctx = director.DirectorContext(tl)
+    plan = parse_plan({"actions": [
+        {"type": "cut_range", "start": 0, "end": 60},     # everything
+        {"type": "cut_range", "start": 0, "end": 31},     # just over half on its own
+        {"type": "cut_range", "start": 0, "end": 20},     # ok (20 s)
+        {"type": "cut_range", "start": 25, "end": 35},    # ok (total 30 s = 50 %)
+        {"type": "cut_range", "start": 40, "end": 42},    # would push the total past 50 %
+    ]})
+    props = director.validate_into_proposals(plan, ctx)
+    assert [p.status for p in props] == ["invalid", "invalid", "pending", "pending", "invalid"]
+    assert "100%" in props[0].problems[0]
+    assert "合わせると" in props[4].problems[0]
 
 
 def test_apply_whitelist_and_cut_order():
@@ -149,6 +166,20 @@ def test_decide_policies():
     assert not decide("llm", PerformanceMode.LIGHTWEIGHT, snap()).use_gpu
     assert not decide("llm", PerformanceMode.AUTO, snap(vram_total_mb=None, vram_used_mb=None)).use_gpu
     assert not decide("llm", PerformanceMode.AUTO, snap(ram_used_gb=31)).allowed
+
+
+def test_vram_of_the_loaded_model_counts_as_free():
+    # Seen on Windows: the 2nd request found qwen2.5:7b still in VRAM (5.5/8 GB used),
+    # judged "not enough VRAM" and reloaded the same model on the CPU.
+    ps = [{"name": "qwen2.5:7b", "model": "qwen2.5:7b", "size_vram": 4_800 * 1024 * 1024},
+          {"name": "other:1b", "size_vram": 900 * 1024 * 1024}]
+    assert vram_held_mb(ps, "qwen2.5:7b") == 4800
+    assert vram_held_mb(ps, "missing") == 0
+    assert vram_held_mb([], "qwen2.5:7b") == 0
+    busy = snap(vram_used_mb=5600)
+    assert not decide("llm", PerformanceMode.AUTO, busy).use_gpu
+    busy.reclaimable_vram_mb = vram_held_mb(ps, "qwen2.5:7b")
+    assert decide("llm", PerformanceMode.AUTO, busy).use_gpu
 
 
 def test_gpu_lock_is_exclusive():

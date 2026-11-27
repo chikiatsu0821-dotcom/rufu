@@ -61,7 +61,9 @@ def test_assistant_with_local_fake_ollama(win, qtbot, fake_ollama):
     ctx.update_settings(ctx.settings.model_copy(update={"ollama_host": fake_ollama}))
     page = win.assistant
     page.refresh_models()
-    qtbot.waitUntil(lambda: page.model.count() > 0, timeout=5000)
+    # Wait for *this* refresh: the list may already hold models from a real Ollama
+    # running on this PC (queried when the page was created).
+    qtbot.waitUntil(lambda: page.model.findData("local-model:latest") >= 0, timeout=5000)
     assert ctx.settings.ai_model == "local-model:latest"
     FakeOllama.reply = {"summary": "2か所カット", "actions": [
         {"type": "cut_range", "start": 3, "end": 4, "reason": "沈黙"},

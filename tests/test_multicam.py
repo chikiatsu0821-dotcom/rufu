@@ -7,7 +7,7 @@ from editai.audio.extract import decode_audio, rms_envelope, trim_cache
 from editai.audio.roles import guess_roles, missing_roles
 from editai.multicam import ops as mops
 from editai.multicam.model import Member, MultiView, TrackAssignment
-from editai.multicam.sync import SR, gcc_phat, sync_pair
+from editai.multicam.sync import SR, PairResult, combine, gcc_phat, sync_pair
 from editai.timeline import ops
 from editai.timeline.model import Timeline
 from editai.timeline.ops import EditError
@@ -237,6 +237,21 @@ def test_adjust_offset_and_update_member_are_undoable():
     s.undo()
     assert mops.get_mv(s.timeline).member(b.id).offset == pytest.approx(2.0)
     assert mops.get_mv(s.timeline).unconfirmed()
+
+
+def test_weak_unrelated_peaks_do_not_count_as_conflict():
+    # Real numbers from the Windows 4-player test (ref C vs A, offset -4.8 s): four pairs
+    # agree with z in the thousands; unrelated pairs (mic vs game ...) still reach z 30-90.
+    # Those used to force "low confidence" (55 %) although the result was exact.
+    agree = [PairResult(0, 1, -4.8, 1343.6, 1.0), PairResult(1, 0, -4.8, 2125.4, 1.0),
+             PairResult(1, 1, -4.8, 1113.4, 1.0), PairResult(2, 2, -4.8, 15959.6, 1.0)]
+    noise = [PairResult(0, 2, -38.597, 66.2, 1.0), PairResult(2, 1, 95.221, 47.0, 1.0),
+             PairResult(2, 0, 31.85, 39.0, 0.96), PairResult(0, 0, -45.394, 30.3, 0.65)]
+    offset, conf, _ = combine(agree + noise)
+    assert offset == pytest.approx(-4.8) and conf >= 0.99
+    # a conflicting clue of comparable strength still means "ask the user"
+    offset, conf, _ = combine(agree + [PairResult(0, 2, 3.0, 9000.0, 1.0)])
+    assert conf < 0.6
 
 
 def test_conflicting_strong_clues_lower_confidence():

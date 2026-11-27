@@ -76,7 +76,7 @@ class HomePage(QWidget):
                           on_error=lambda m: self.env_label.setText(f"環境確認に失敗: {m}"))
 
     def _show_env(self, r: env_check.EnvReport) -> None:
-        gpu = (f"{r.gpus[0].name} / VRAM {r.gpus[0].vram_total_mb // 1024} GB"
+        gpu = (f"{r.gpus[0].name} / VRAM {round(r.gpus[0].vram_total_mb / 1024)} GB"
                if r.gpus else "NVIDIA GPU 未検出")
         lines = [
             f"FFmpeg: {'OK' if r.ffmpeg.found and r.ffprobe.found else '未検出'}",

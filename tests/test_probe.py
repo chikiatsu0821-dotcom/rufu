@@ -20,6 +20,10 @@ def test_format_duration():
     assert format_duration(61.5) == "01:01.500"
     assert format_duration(3725.0) == "1:02:05.000"
     assert format_duration(59.9996) == "01:00.000"
+    # negative values (sync offsets): was "-1:59:55.200" for -4.8 s
+    assert format_duration(-4.8) == "-00:04.800"
+    assert format_duration(-3725.0) == "-1:02:05.000"
+    assert format_duration(-0.0001) == "00:00.000"
 
 
 def test_parse_json_audio_with_cover_art(tmp_path):

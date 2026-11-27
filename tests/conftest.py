@@ -21,6 +21,34 @@ def isolated_home(tmp_path, monkeypatch):
     return home
 
 
+@pytest.fixture(autouse=True)
+def ui_messages(monkeypatch):
+    """Never let a modal QMessageBox block a test.
+
+    Under the offscreen platform nobody can close a modal box, so a failure that shows one
+    (e.g. a preview error) would hang the whole run instead of failing. Messages are
+    recorded here (and printed, so they show up in the failure report). Tests that need a
+    specific answer still monkeypatch QMessageBox themselves.
+    """
+    shown: list[tuple[str, str, str]] = []
+    try:
+        from PySide6.QtWidgets import QMessageBox
+    except ImportError:
+        yield shown
+        return
+
+    def record(kind):
+        def _show(_parent, title, text, *a, **k):
+            shown.append((kind, str(title), str(text)))
+            print(f"[QMessageBox.{kind}] {title}: {text}")
+            return QMessageBox.StandardButton.Ok
+        return _show
+
+    for kind in ("warning", "critical", "information"):
+        monkeypatch.setattr(QMessageBox, kind, record(kind))
+    yield shown
+
+
 def _ffmpeg(args):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *args], check=True)
 

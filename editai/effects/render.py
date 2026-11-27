@@ -51,7 +51,11 @@ def effect_filters(effects: list[Effect], t0: float, t1: float, w: int, h: int, 
             out.append(f"fade=t=out:st={_f(a)}:d={_f(d)}")
         elif e.type == "freeze":
             fa, fb = int(round(a * fps)), max(int(round(a * fps)), int(round(b * fps)) - 1)
-            out.append(f"freezeframes=first={fa}:last={fb}:replace={fa}")
+            # freezeframes takes the replacement frame from a SECOND video input. Feed it the
+            # same picture; left unconnected, FFmpeg silently bound an unrelated input's video.
+            k = len(out)
+            out.append(f"split[fz{k}a][fz{k}b];[fz{k}a][fz{k}b]"
+                       f"freezeframes=first={fa}:last={fb}:replace={fa}")
         elif e.type == "highlight_box":
             bw, bh = int(e.w * w), int(e.h * h)
             bx, by = int(e.cx * w - bw / 2), int(e.cy * h - bh / 2)

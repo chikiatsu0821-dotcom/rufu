@@ -10,7 +10,8 @@ import json
 from dataclasses import dataclass, field
 
 from editai.ai.ollama_client import OllamaClient
-from editai.ai.plan import EditPlan, Proposal, check_action, parse_plan, plan_json_schema
+from editai.ai.plan import (MAX_AI_CUT_SHARE, EditPlan, Proposal, check_action, parse_plan,
+                            plan_json_schema)
 from editai.ai.resources import GPU_LOCK
 from editai.multicam import ops as mops
 from editai.timeline.model import Timeline
@@ -91,10 +92,19 @@ def validate_into_proposals(plan: EditPlan, ctx: DirectorContext,
     members = {m.name: m.id for m in mops.get_mv(ctx.timeline).members}
     sounds = set(ctx.sounds) if ctx.sounds else set()
     basis = ctx.timeline.fingerprint()
+    dur = ctx.timeline.duration
+    cut_total = 0.0   # seconds removed by the usable AI cuts so far in this answer
     out = []
     for a in plan.actions:
         problems = check_action(a, ctx.timeline, members, sounds)
         warnings = []
+        if a.type == "cut_range" and not problems and dur > 0:
+            length = min(a.end, dur) - max(a.start, 0.0)
+            if (cut_total + length) / dur > MAX_AI_CUT_SHARE:
+                problems.append(f"この回答のカットを合わせると動画の {MAX_AI_CUT_SHARE:.0%} を"
+                                "超えて削除するため使えません")
+            else:
+                cut_total += length
         if a.type == "cut_range":   # AI cuts are checked against the conversation too
             for x in ctx.transcript:
                 if x["start"] + 0.05 < a.start < x["end"] - 0.05 or x["start"] + 0.05 < a.end < x["end"] - 0.05:

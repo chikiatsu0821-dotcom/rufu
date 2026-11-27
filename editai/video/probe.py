@@ -174,6 +174,10 @@ def format_duration(sec: float | None) -> str:
     if sec is None:
         return "-"
     total_ms = int(round(sec * 1000))
-    total, ms = divmod(total_ms, 1000)
+    # Format the magnitude and add the sign separately: divmod on a negative number floors,
+    # which turned -4.8 s into "-1:59:55.200" (seen for sync offsets).
+    sign = "-" if total_ms < 0 else ""
+    total, ms = divmod(abs(total_ms), 1000)
     h, m, s = total // 3600, total % 3600 // 60, total % 60
-    return f"{h:d}:{m:02d}:{s:02d}.{ms:03d}" if h else f"{m:02d}:{s:02d}.{ms:03d}"
+    body = f"{h:d}:{m:02d}:{s:02d}.{ms:03d}" if h else f"{m:02d}:{s:02d}.{ms:03d}"
+    return sign + body
