@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "edit-ai"
+version = "0.1.0"
+description = "Edit AI - AI-assisted, non-destructive video editing companion (Windows / CapCut workflow)"
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6>=6.7",
+    "pydantic>=2.7",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-qt>=4.4"]
+
+[project.scripts]
+edit-ai = "editai.app.main:main"
+
+[tool.setuptools.packages.find]
+include = ["editai*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
