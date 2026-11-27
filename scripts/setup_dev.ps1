@@ -1,4 +1,4 @@
-# Edit AI - Windows development setup (PowerShell)
+﻿# Edit AI - Windows development setup (PowerShell)
 # Usage:  powershell -ExecutionPolicy Bypass -File scripts\setup_dev.ps1
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
