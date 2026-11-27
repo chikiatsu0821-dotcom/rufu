@@ -51,7 +51,8 @@ def run_analysis(tl: Timeline, media_paths: dict[int, Path], cache_dir: Path | N
     if visual and tl.tracks_of("video"):
         compute_visual(tl, media_paths, feats, ffmpeg, stage(0.6, 0.95))
     cues = get_subs(tl).cues
-    profile = PROFILES.get(mode, PROFILES["long"])
+    from editai.templates.apply import cut_profile_for
+    profile = cut_profile_for(tl) or PROFILES.get(mode, PROFILES["long"])
     cuts = find_cuts(feats, cues, profile)
     highlights = find_highlights(feats, cues)
     tempo = analyse_tempo(feats, cues, shorts=(mode == "shorts"))

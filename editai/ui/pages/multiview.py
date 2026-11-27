@@ -738,7 +738,10 @@ class MultiViewPage(QWidget):
     # ------------------------------------------------------------ AI views
     def _profile(self):
         from editai.multicam import director as vd
-        return vd.SHORTS if self.shorts.isChecked() else vd.LONG_FORM
+        from editai.templates.apply import switch_profile_for
+        if self.shorts.isChecked():
+            return vd.SHORTS
+        return switch_profile_for(self.ctx.session.timeline) or vd.LONG_FORM
 
     def suggest_views(self) -> None:
         from editai.multicam import director as vd

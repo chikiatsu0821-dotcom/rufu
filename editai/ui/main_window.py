@@ -19,6 +19,7 @@ from editai.ui.pages.home import HomePage
 from editai.ui.pages.multiview import MultiViewPage
 from editai.ui.pages.projects import ProjectsPage
 from editai.ui.pages.subtitles import SubtitlePage
+from editai.ui.pages.templates import TemplatesPage
 from editai.ui.pages.settings import SettingsPage
 from editai.ui.pages.sounds import SoundLibraryPage
 
@@ -83,7 +84,8 @@ class MainWindow(QMainWindow):
         self.effects = EffectsPage(self.ctx, playhead=lambda: self.editor.preview.position,
                                    focus=self.editor.focus_range)
         self.sounds = SoundLibraryPage(self.ctx, playhead=lambda: self.editor.preview.position)
-        built = {"home": self.home, "projects": self.projects, "editor": self.editor,
+        self.templates = TemplatesPage(self.ctx, playhead=lambda: self.editor.preview.position)
+        built = {"templates": self.templates, "home": self.home, "projects": self.projects, "editor": self.editor,
                  "multiview": self.multiview, "subtitles": self.subtitles, "effects": self.effects,
                  "sounds": self.sounds, "assistant": self.assistant, "settings": self.settings_page}
         for key, label in PAGES:
@@ -194,5 +196,6 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         try:
             self.ctx.shutdown()
+            self.templates.close_store()
         finally:
             super().closeEvent(event)

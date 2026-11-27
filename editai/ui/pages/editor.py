@@ -27,6 +27,7 @@ from editai.ui.context import AppContext
 from editai.ui.pages.common import placeholder_label
 from editai.ui.preview import PreviewController
 from editai.ui.proposals import ProposalPanel
+from editai.ui.quality_panel import QualityPanel
 from editai.ui.timeline_widget import TimelineView
 from editai.ui.workers import run_in_background, run_with_progress
 from editai.video.probe import MediaInfo, format_duration, probe
@@ -151,6 +152,8 @@ class EditorPage(QWidget):
         self.tempo_view = QTextBrowser()
         self.tempo_view.setPlaceholderText("「動画を分析」を実行すると、テンポの診断が表示されます。")
         self.right_tabs.addTab(self.tempo_view, "テンポ")
+        self.quality = QualityPanel(ctx)
+        self.quality_tab = self.right_tabs.addTab(self.quality, "品質")
         self.right_tabs.setMinimumWidth(250)
 
         # bottom: timeline
