@@ -14,6 +14,7 @@ from editai.ui.context import AppContext
 from editai.ui.pages.common import PlaceholderPage
 from editai.ui.pages.editor import EditorPage
 from editai.ui.pages.home import HomePage
+from editai.ui.pages.multiview import MultiViewPage
 from editai.ui.pages.projects import ProjectsPage
 from editai.ui.pages.settings import SettingsPage
 
@@ -71,8 +72,9 @@ class MainWindow(QMainWindow):
         self.projects = ProjectsPage(self.ctx)
         self.editor = EditorPage(self.ctx)
         self.settings_page = SettingsPage(self.ctx)
+        self.multiview = MultiViewPage(self.ctx)
         built = {"home": self.home, "projects": self.projects, "editor": self.editor,
-                 "settings": self.settings_page}
+                 "multiview": self.multiview, "settings": self.settings_page}
         for key, label in PAGES:
             page = built.get(key) or PlaceholderPage(*PLACEHOLDERS[key])
             self.pages[key] = page

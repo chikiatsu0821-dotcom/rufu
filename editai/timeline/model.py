@@ -8,7 +8,7 @@ All times are seconds (float). Comparisons use EPS to avoid float noise.
 from __future__ import annotations
 
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -67,6 +67,7 @@ class Timeline(BaseModel):
     tracks: list[Track] = Field(default_factory=list)
     clips: list[Clip] = Field(default_factory=list)
     fps: float = 30.0
+    meta: dict[str, Any] = Field(default_factory=dict)  # e.g. multi-view settings (undoable)
 
     # --- lookup -----------------------------------------------------------
     def track(self, track_id: str) -> Track:
