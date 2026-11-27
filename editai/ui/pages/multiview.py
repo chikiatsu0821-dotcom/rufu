@@ -12,8 +12,8 @@ from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                                QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView,
                                QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton,
-                               QSlider, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout,
-                               QWidget)
+                               QSlider, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
+                               QVBoxLayout, QWidget)
 
 from editai.audio.extract import cached_decode
 from editai.audio.roles import guess_roles
@@ -25,6 +25,7 @@ from editai.timeline.ops import EditError
 from editai.ui import theme
 from editai.ui.context import AppContext
 from editai.ui.pages.common import page_header
+from editai.ui.proposals import ProposalPanel
 from editai.ui.workers import run_with_progress
 from editai.video.probe import format_duration
 
@@ -88,6 +89,7 @@ class SwitchStrip(QWidget):
 
 class MultiViewPage(QWidget):
     sync_finished = Signal()
+    views_suggested = Signal()
 
     def __init__(self, ctx: AppContext):
         super().__init__()
@@ -218,7 +220,33 @@ class MultiViewPage(QWidget):
         hint.setObjectName("Dim")
         hint.setWordWrap(True)
         bl.addWidget(hint)
-        split.addWidget(bottom)
+        tabs = QTabWidget()
+        tabs.addTab(bottom, "同時プレビュー")
+        sugg = QWidget()
+        sl = QVBoxLayout(sugg)
+        srow = QHBoxLayout()
+        self.b_suggest = QPushButton("AIで視点を提案")
+        self.b_suggest.setObjectName("Primary")
+        self.b_suggest.setToolTip("話している人・リアクション・各画面の出来事から、視点の切り替えを提案します（このPC内で処理）")
+        self.b_suggest.clicked.connect(self.suggest_views)
+        srow.addWidget(self.b_suggest)
+        self.shorts = QCheckBox("Shorts向け（切り替えを速めに）")
+        srow.addWidget(self.shorts)
+        b_check = QPushButton("切り替えをチェック")
+        b_check.clicked.connect(self.check_now)
+        srow.addWidget(b_check)
+        srow.addStretch(1)
+        sl.addLayout(srow)
+        self.issue_label = QLabel("")
+        self.issue_label.setWordWrap(True)
+        self.issue_label.setStyleSheet(f"color: {theme.WARN};")
+        sl.addWidget(self.issue_label)
+        self.view_panel = ProposalPanel(ctx, sources={"multiview"},
+                                        title="提案の理由を確認し、採用・修正・却下してください。発言者に必ず切り替える必要はありません。")
+        sl.addWidget(self.view_panel, 1)
+        self.view_tab = tabs.addTab(sugg, "視点の提案")
+        self.tabs = tabs
+        split.addWidget(tabs)
         split.setSizes([330, 470])
 
         self.timer = QTimer(self)
@@ -706,3 +734,49 @@ class MultiViewPage(QWidget):
         self.slider.blockSignals(False)
         self.strip.position = self.position
         self.strip.update()
+
+    # ------------------------------------------------------------ AI views
+    def _profile(self):
+        from editai.multicam import director as vd
+        return vd.SHORTS if self.shorts.isChecked() else vd.LONG_FORM
+
+    def suggest_views(self) -> None:
+        from editai.multicam import director as vd
+
+        if not self._has_program():
+            QMessageBox.information(self, "視点の提案", "先に「複数視点タイムラインを作成」してください。")
+            return
+        tl = self.ctx.session.timeline.model_copy(deep=True)
+        paths = {m.id: m.path for m in self.ctx.project.list_media()}
+
+        def done(result):
+            segs, issues = result
+            props = vd.to_proposals(self.ctx.session.timeline, segs)
+            self.ctx.add_proposals(props, replace_source="multiview")
+            self._show_issues(issues)
+            self.tabs.setCurrentIndex(self.view_tab)
+            self.ctx.message.emit(f"視点の提案 {len(props)} 件")
+            self.views_suggested.emit()
+
+        run_with_progress(self, "各視点を分析しています…", vd.run_view_analysis, tl, paths,
+                          self.ctx.project.root / "cache", self.ctx.settings.ffmpeg_path or None,
+                          self._profile(), on_done=done,
+                          on_error=lambda m: QMessageBox.warning(self, "視点の提案に失敗", m))
+
+    def check_now(self) -> None:
+        from editai.multicam import director as vd
+
+        if not self._has_program():
+            return
+        mv = self.mv()
+        issues = vd.check_switches(mops.program_switches(self.ctx.session.timeline),
+                                   {m.id: m.name for m in mv.members}, self._profile())
+        self._show_issues(issues)
+
+    def _show_issues(self, issues) -> None:
+        if not issues:
+            self.issue_label.setStyleSheet(f"color: {theme.OK};")
+            self.issue_label.setText("現在の視点切り替えに大きな問題は見つかりませんでした。")
+            return
+        self.issue_label.setStyleSheet(f"color: {theme.WARN};")
+        self.issue_label.setText("\n".join(f"⚠ {format_duration(i.time)} {i.message}" for i in issues[:8]))

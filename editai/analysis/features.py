@@ -26,6 +26,7 @@ _CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 AUDIO_SR = 4000
 FRAME_FPS = 2.0
 FRAME_W, FRAME_H = 64, 36
+ABS_FLOOR_DB = -45.0   # quieter than this is never treated as speech (dBFS RMS)
 
 
 @dataclass
@@ -162,7 +163,12 @@ def activity_threshold(env: np.ndarray) -> float:
     db = to_db(env)
     floor = np.percentile(db, 15)
     loud = np.percentile(db, 90)
-    thr_db = floor + max(6.0, 0.35 * (loud - floor))
+    peak = np.percentile(db, 99.5)
+    if peak - floor < 10.0:            # no dynamic range: continuous speech or only noise
+        if floor > -30.0:
+            return float(10 ** (ABS_FLOOR_DB / 20))      # loud throughout -> active
+        return float(10 ** ((peak + 3.0) / 20))          # quiet throughout -> no speech
+    thr_db = max(floor + max(6.0, 0.35 * (loud - floor)), ABS_FLOOR_DB)
     return float(10 ** (thr_db / 20))
 
 
