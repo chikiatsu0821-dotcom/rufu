@@ -3,12 +3,18 @@ the editor applies them through EditSession (so every change is undoable)."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
+import math
+
+from PySide6.QtCore import QLineF, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QScrollArea, QSizePolicy, QWidget
 
+from editai.audio.waveform import column_peaks
 from editai.timeline.model import Clip, Timeline
 from editai.ui import theme
+
+MIN_PPS = 0.01      # 3.5 hours fit in ~130 px
+MAX_PPS = 800.0     # single frames are wide enough to click
 
 RULER_H = 24
 TRACK_H = 46
@@ -21,6 +27,9 @@ ROLE_LABEL = {"mic": "マイク", "discord": "Discord", "game": "ゲーム", "ot
 
 def fmt_ruler(sec: float) -> str:
     m, s = divmod(int(sec), 60)
+    if m >= 60:
+        h, m = divmod(m, 60)
+        return f"{h}:{m:02d}:{s:02d}"
     return f"{m}:{s:02d}"
 
 
@@ -29,7 +38,7 @@ class TimelineCanvas(QWidget):
     move_requested = Signal(list, float, object)   # clip ids, delta seconds, target track id|None
     trim_requested = Signal(str, str, float)       # clip id, 'start'|'end', new time
     selection_changed = Signal(list)
-    track_toggle_requested = Signal(str, str)      # track id, 'muted'|'locked'
+    track_toggle_requested = Signal(str, str)      # track id, 'muted'|'locked'|'solo'|'volume'
     zoom_changed = Signal(float)
 
     def __init__(self):
@@ -42,6 +51,8 @@ class TimelineCanvas(QWidget):
         self.mark_out: float | None = None
         self.selected: list[str] = []
         self.markers: list[tuple[float, float, str]] = []  # (t0, t1, color) e.g. cut candidates
+        self.solo_track_id: str | None = None   # preview-only: hear just this audio track
+        self.waveforms = None                    # WaveformStore (set by the editor)
         self._drag: dict | None = None
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -69,7 +80,7 @@ class TimelineCanvas(QWidget):
                       max(2.0, c.duration * self.pps), TRACK_H - 6)
 
     def sizeHint(self) -> QSize:
-        w = int(HEADER_W + (self.timeline.duration + 30) * self.pps)
+        w = int(HEADER_W + self.timeline.duration * self.pps + 240)   # room to drop clips after the end
         h = RULER_H + max(1, len(self.timeline.tracks)) * TRACK_H + 8
         return QSize(max(w, 600), h)
 
@@ -81,21 +92,35 @@ class TimelineCanvas(QWidget):
         self.resize(self.sizeHint())
         self.update()
 
+    def max_pps(self) -> float:
+        # Qt widgets cannot be wider than 16,777,215 px
+        return max(MIN_PPS, min(MAX_PPS, 16_000_000 / max(self.timeline.duration, 1.0)))
+
     def set_zoom(self, pps: float) -> None:
-        self.pps = min(800.0, max(0.5, pps))
+        self.pps = min(self.max_pps(), max(MIN_PPS, pps))
         self.resize(self.sizeHint())
         self.update()
         self.zoom_changed.emit(self.pps)
 
     def set_playhead(self, t: float) -> None:
+        # repaint only the old and new playhead columns (keeps playback light with waveforms)
+        old_x = int(self.x_of(self.playhead))
         self.playhead = max(0.0, t)
-        self.update()
+        new_x = int(self.x_of(self.playhead))
+        if old_x == new_x:
+            return
+        self.update(QRect(old_x - 2, 0, 5, self.height()))
+        self.update(QRect(new_x - 2, 0, 5, self.height()))
 
     def _visible_left(self) -> int:
         return self.visibleRegion().boundingRect().left()
 
     # -------------------------------------------------------------- paint
-    def paintEvent(self, _e) -> None:
+    def paintEvent(self, e) -> None:
+        area = QRectF(e.rect())
+        vis = self.visibleRegion().boundingRect()
+        wave_x0 = max(area.left(), vis.left() + HEADER_W)   # not under the sticky headers
+        wave_x1 = min(area.right() + 1, vis.right() + 1)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), QColor(theme.BG))
@@ -135,6 +160,12 @@ class TimelineCanvas(QWidget):
             pen.setWidthF(2 if c.id in self.selected else 1)
             p.setPen(pen)
             p.drawRoundedRect(r, 3, 3)
+            if (tr.kind == "audio" and c.audio_stream is not None and self.waveforms is not None
+                    and r.right() > wave_x0 and r.left() < wave_x1):
+                peaks = self.waveforms.get(c.media_id, c.audio_stream)
+                if peaks is not None:
+                    self._draw_wave(p, r, c, tr, peaks, wave_x0, wave_x1,
+                                    dim=not c.enabled or tr.muted)
             # fades
             if c.fade_in > 0 or c.fade_out > 0:
                 p.setPen(QPen(QColor(255, 255, 255, 120), 1))
@@ -158,8 +189,9 @@ class TimelineCanvas(QWidget):
         p.fillRect(QRectF(0, 0, self.width(), RULER_H), QColor(theme.PANEL_ALT))
         step = self._ruler_step()
         p.setPen(QColor(theme.TEXT_DIM))
-        t = 0.0
-        end_t = self.t_of(self.width())
+        # only the ticks that are on screen (a zoomed-in long video is millions of px wide)
+        t = math.floor(self.t_of(area.left() - 80) / step) * step
+        end_t = self.t_of(area.right() + 1)
         while t <= end_t:
             x = self.x_of(t)
             p.drawLine(QPointF(x, RULER_H - 6), QPointF(x, RULER_H))
@@ -175,14 +207,19 @@ class TimelineCanvas(QWidget):
             p.setPen(QColor(theme.TEXT))
             label = tr.name + (f" {ROLE_LABEL[tr.role]}" if tr.role in ROLE_LABEL else "")
             p.drawText(hr.adjusted(6, 4, -4, -24), Qt.AlignmentFlag.AlignLeft, label)
-            for j, (key, on) in enumerate((("muted", tr.muted), ("locked", tr.locked))):
+            for j, key in enumerate(self._toggle_keys(tr)):
+                on = tr.id == self.solo_track_id if key == "solo" else getattr(tr, key)
                 br = self._toggle_rect(i, j)
                 p.setPen(QColor(theme.BORDER))
-                p.setBrush(QColor(theme.WARN if on else theme.BG))
+                p.setBrush(QColor((theme.ACCENT if key == "solo" else theme.WARN) if on else theme.BG))
                 p.drawRect(br)
                 p.setPen(QColor("#001218" if on else theme.TEXT_DIM))
-                text = ("M" if tr.kind == "audio" else "H") if key == "muted" else "L"
+                text = {"muted": "M" if tr.kind == "audio" else "H", "locked": "L", "solo": "S"}[key]
                 p.drawText(br, Qt.AlignmentFlag.AlignCenter, text)
+            if tr.kind == "audio":
+                vr = self._volume_rect(i)
+                p.setPen(QColor(theme.TEXT if abs(tr.volume - 1.0) > 1e-6 else theme.TEXT_DIM))
+                p.drawText(vr, Qt.AlignmentFlag.AlignCenter, f"{round(tr.volume * 100)}%")
         p.fillRect(QRectF(left, 0, HEADER_W, RULER_H), QColor(theme.PANEL_ALT))
         # playhead
         x = self.x_of(self.playhead)
@@ -190,16 +227,67 @@ class TimelineCanvas(QWidget):
         p.drawLine(QPointF(x, 0), QPointF(x, self.height()))
         p.end()
 
+    def _draw_wave(self, p: QPainter, r: QRectF, c: Clip, tr, peaks, x0: float, x1: float,
+                   dim: bool) -> None:
+        """Loudness of the clip's sound, drawn as vertical bars (one per pixel column).
+        Clip and track volume shift it (the scale is in dB), so a louder track looks louder."""
+        a = int(max(r.left(), x0))
+        b = int(min(r.right(), x1))
+        n = b - a
+        if n <= 0:
+            return
+        src_start = c.in_point + (a - r.left()) / self.pps
+        col = column_peaks(peaks, src_start, 1.0 / self.pps, n).astype(float)
+        gain = c.volume * tr.volume
+        if gain <= 0:
+            return
+        col = (col + 20 * math.log10(gain) / 60 * 255).clip(0, 255)
+        top, bottom = r.top() + 13, r.bottom() - 2
+        mid, half = (top + bottom) / 2, (bottom - top) / 2
+        amp = col / 255 * half
+        lines = [QLineF(a + i + 0.5, mid - h, a + i + 0.5, mid + h)
+                 for i, h in enumerate(amp) if h >= 0.4]
+        if lines:
+            p.setPen(QPen(QColor(255, 255, 255, 70 if dim else 150), 1))
+            p.drawLines(lines)
+
+    @staticmethod
+    def _toggle_keys(tr) -> tuple[str, ...]:
+        return ("muted", "locked", "solo") if tr.kind == "audio" else ("muted", "locked")
+
     def _toggle_rect(self, track_index: int, j: int) -> QRectF:
         left = self._visible_left()
         y = self.track_y(track_index)
-        return QRectF(left + 6 + j * 24, y + TRACK_H - 22, 20, 16)
+        return QRectF(left + 4 + j * 22, y + TRACK_H - 22, 19, 16)
+
+    def _volume_rect(self, track_index: int) -> QRectF:
+        """Clickable track volume (audio tracks), right of the toggles."""
+        left = self._visible_left()
+        y = self.track_y(track_index)
+        return QRectF(left + 4 + 3 * 22, y + TRACK_H - 22, HEADER_W - 8 - 3 * 22, 16)
+
+    def _header_tip(self, pos: QPointF) -> str:
+        if pos.x() >= self._visible_left() + HEADER_W:
+            return ""
+        idx = self.track_index_at(pos.y())
+        if idx is None:
+            return ""
+        tr = self.timeline.tracks[idx]
+        tips = {"muted": "ミュート（このトラックの音を消す）" if tr.kind == "audio" else "非表示",
+                "locked": "ロック（編集できなくする）",
+                "solo": "ソロ（プレビューでこのトラックだけを聞く。書き出しには影響しません）"}
+        for j, key in enumerate(self._toggle_keys(tr)):
+            if self._toggle_rect(idx, j).contains(pos):
+                return tips[key]
+        if tr.kind == "audio" and self._volume_rect(idx).contains(pos):
+            return "トラックの音量（クリックで変更）"
+        return ""
 
     def _ruler_step(self) -> float:
-        for s in (0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800):
+        for s in (0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600, 7200, 14400):
             if s * self.pps >= 70:
                 return s
-        return 3600
+        return 28800
 
     # -------------------------------------------------------------- mouse
     def _hit_clip(self, pos: QPointF) -> tuple[Clip | None, str | None]:
@@ -230,9 +318,13 @@ class TimelineCanvas(QWidget):
         if pos.x() < left + HEADER_W:
             idx = self.track_index_at(pos.y())
             if idx is not None:
-                for j, key in enumerate(("muted", "locked")):
+                tr = self.timeline.tracks[idx]
+                for j, key in enumerate(self._toggle_keys(tr)):
                     if self._toggle_rect(idx, j).contains(pos):
-                        self.track_toggle_requested.emit(self.timeline.tracks[idx].id, key)
+                        self.track_toggle_requested.emit(tr.id, key)
+                        return
+                if tr.kind == "audio" and self._volume_rect(idx).contains(pos):
+                    self.track_toggle_requested.emit(tr.id, "volume")
             return
         if pos.y() < RULER_H:
             self._drag = {"mode": "seek"}
@@ -270,6 +362,7 @@ class TimelineCanvas(QWidget):
         if self._drag is None:
             clip, edge = self._hit_clip(pos)
             self.setCursor(Qt.CursorShape.SizeHorCursor if edge else Qt.CursorShape.ArrowCursor)
+            self.setToolTip(self._header_tip(pos))
             return
         mode = self._drag["mode"]
         if mode == "seek":
@@ -307,15 +400,12 @@ class TimelineCanvas(QWidget):
         self.update()
 
     def wheelEvent(self, e) -> None:
-        if e.modifiers() & Qt.KeyboardModifier.ControlModifier:
-            factor = 1.25 if e.angleDelta().y() > 0 else 0.8
-            self.set_zoom(self.pps * factor)
-            e.accept()
-        else:
-            e.ignore()
+        e.ignore()      # TimelineView handles scrolling and zooming
 
 
 class TimelineView(QScrollArea):
+    """Wheel: scroll left/right · Shift+wheel: up/down · Ctrl+wheel: zoom at the mouse."""
+
     def __init__(self):
         super().__init__()
         self.canvas = TimelineCanvas()
@@ -327,3 +417,37 @@ class TimelineView(QScrollArea):
     def ensure_playhead_visible(self) -> None:
         x = int(self.canvas.x_of(self.canvas.playhead))
         self.ensureVisible(x, 0, 80, 0)
+
+    # ------------------------------------------------------------ zoom / scroll
+    def zoom_at(self, factor: float, view_x: float | None = None) -> None:
+        """Zoom keeping the time under ``view_x`` (viewport px; default: the playhead
+        if it is on screen, else the middle) where it is."""
+        cv = self.canvas
+        sb = self.horizontalScrollBar()
+        if view_x is None:
+            px = cv.x_of(cv.playhead) - sb.value()
+            view_x = px if HEADER_W <= px <= self.viewport().width() else self.viewport().width() / 2
+        t = cv.t_of(sb.value() + view_x)
+        cv.set_zoom(cv.pps * factor)
+        sb.setValue(int(cv.x_of(t) - view_x))
+
+    def fit_all(self) -> None:
+        """Show the whole timeline."""
+        cv = self.canvas
+        avail = max(50, self.viewport().width() - HEADER_W - 24)
+        cv.set_zoom(avail / max(cv.timeline.duration, 1.0))
+        self.horizontalScrollBar().setValue(0)
+
+    def wheelEvent(self, e) -> None:
+        dy, dx = e.angleDelta().y(), e.angleDelta().x()
+        mods = e.modifiers()
+        if mods & Qt.KeyboardModifier.ControlModifier:
+            if dy:
+                self.zoom_at(1.25 if dy > 0 else 0.8, e.position().x())
+        elif mods & Qt.KeyboardModifier.ShiftModifier:
+            sb = self.verticalScrollBar()
+            sb.setValue(sb.value() - (dy or dx))
+        else:
+            sb = self.horizontalScrollBar()
+            sb.setValue(sb.value() - (dx or dy))     # touchpads send dx
+        e.accept()

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import math
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QKeySequence, QShortcut
 from PySide6.QtMultimediaWidgets import QVideoWidget
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QLabel,
-                               QListWidget,
-                               QMenu, QMessageBox, QPushButton, QSizePolicy, QSplitter,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QInputDialog,
+                               QLabel, QListWidget,
+                               QMenu, QMessageBox, QPushButton, QSizePolicy, QSlider, QSplitter,
                                QStackedWidget, QTabWidget, QTextBrowser, QToolBar, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -25,10 +26,12 @@ from editai.ui import theme
 from editai.ui.clip_inspector import ClipInspector
 from editai.ui.context import AppContext
 from editai.ui.pages.common import placeholder_label
+from editai.ui.mix_manager import MixManager
 from editai.ui.preview import PreviewController
 from editai.ui.proposals import ProposalPanel
 from editai.ui.quality_panel import QualityPanel
-from editai.ui.timeline_widget import TimelineView
+from editai.ui.timeline_widget import MIN_PPS, TimelineView
+from editai.ui.waveform_store import WaveformStore
 from editai.ui.workers import run_in_background, run_with_progress
 from editai.video.probe import MediaInfo, format_duration, probe
 
@@ -130,10 +133,17 @@ class EditorPage(QWidget):
         self.caption.setStyleSheet("font-size: 15px; font-weight: 600; color: white;")
         cl.addWidget(self.caption)
         cl.addLayout(transport)
-        note = QLabel("プレビュー音声はクリップ自身の音声のみ。全トラックの正確なミックスは「書き出し」で確認できます。")
-        note.setObjectName("Dim")
-        note.setWordWrap(True)
-        cl.addWidget(note)
+        self.mix_note = QLabel("")
+        self.mix_note.setObjectName("Dim")
+        self.mix_note.setWordWrap(True)
+        cl.addWidget(self.mix_note)
+        # mixed preview sound of all audio tracks (D-022)
+        self._syncing_slider = False
+        self.mixer = MixManager(self)
+        self.mixer.ready.connect(self._on_mix_ready)
+        self.mixer.failed.connect(self._on_mix_failed)
+        self._mix_key = ""
+        self.solo_track_id: str | None = None
 
         # right: details / clip / AI / history
         self.details = QTextBrowser()
@@ -164,6 +174,42 @@ class EditorPage(QWidget):
         cv.trim_requested.connect(self._on_trim)
         cv.selection_changed.connect(self._on_selection)
         cv.track_toggle_requested.connect(self._on_track_toggle)
+        self.waveforms = WaveformStore(self)
+        self.waveforms.updated.connect(cv.update)
+        cv.waveforms = self.waveforms
+        # zoom bar right above the timeline
+        zbar = QHBoxLayout()
+        zbar.setContentsMargins(0, 2, 0, 2)
+        b_zout = QPushButton("－")
+        b_zout.setToolTip("縮小 (Ctrl+-)")
+        b_zout.setFixedWidth(30)
+        b_zout.clicked.connect(lambda: self._zoom(1 / 1.5))
+        self.zoom_slider = QSlider(Qt.Orientation.Horizontal)
+        self.zoom_slider.setRange(0, 1000)
+        self.zoom_slider.setFixedWidth(220)
+        self.zoom_slider.setToolTip("タイムラインのズーム（左: 全体 / 右: 1コマ単位）")
+        self.zoom_slider.valueChanged.connect(self._zoom_from_slider)
+        b_zin = QPushButton("＋")
+        b_zin.setToolTip("拡大 (Ctrl+=)")
+        b_zin.setFixedWidth(30)
+        b_zin.clicked.connect(lambda: self._zoom(1.5))
+        b_fit = QPushButton("全体を表示")
+        b_fit.setToolTip("タイムライン全体を画面に収める (Ctrl+0)")
+        b_fit.clicked.connect(self.timeline_view.fit_all)
+        hint = QLabel("ホイール: 左右に移動　Shift+ホイール: 上下　Ctrl+ホイール: マウスの位置でズーム"
+                      "　S: 分割　I/O: 範囲　Shift+Delete: 範囲を詰めて削除")
+        hint.setObjectName("Dim")
+        for w in (QLabel("ズーム"), b_zout, self.zoom_slider, b_zin, b_fit):
+            zbar.addWidget(w)
+        zbar.addSpacing(12)
+        zbar.addWidget(hint, 1)
+        cv.zoom_changed.connect(self._sync_zoom_slider)
+        tl_box = QWidget()
+        tlb = QVBoxLayout(tl_box)
+        tlb.setContentsMargins(0, 0, 0, 0)
+        tlb.setSpacing(0)
+        tlb.addLayout(zbar)
+        tlb.addWidget(self.timeline_view, 1)
 
         top = QSplitter(Qt.Orientation.Horizontal)
         top.addWidget(self.left_tabs)
@@ -173,7 +219,7 @@ class EditorPage(QWidget):
         top.setSizes([280, 800, 320])
         vsplit = QSplitter(Qt.Orientation.Vertical)
         vsplit.addWidget(top)
-        vsplit.addWidget(self.timeline_view)
+        vsplit.addWidget(tl_box)
         vsplit.setStretchFactor(0, 3)
         vsplit.setStretchFactor(1, 2)
         vsplit.setSizes([520, 300])
@@ -224,6 +270,8 @@ class EditorPage(QWidget):
         self.act_unlink = act("リンク解除", self.unlink_selected, "", "映像と音声のリンクを解除")
         self.act_zoom_in = act("拡大", lambda: self._zoom(1.5), "Ctrl+=")
         self.act_zoom_out = act("縮小", lambda: self._zoom(1 / 1.5), "Ctrl+-")
+        self.act_fit = act("全体を表示", lambda: self.timeline_view.fit_all(), "Ctrl+0",
+                           "タイムライン全体を画面に収める")
         self.act_analyze = act("動画を分析", self.analyze, "Ctrl+Shift+A",
                                "無音・言い直し・待ち時間・見どころ・テンポを分析して提案します（自動では削除しません）")
         self.act_audio = act("音声チェック", self.audio_check, "",
@@ -238,7 +286,7 @@ class EditorPage(QWidget):
         self.act_detail.toggled.connect(self._toggle_detail)
         self.project_actions = [self.act_import, self.act_save, self.act_check, self.act_split,
                                 self.act_delete, self.act_ripple, self.act_join, self.act_unlink,
-                                self.act_zoom_in, self.act_zoom_out, self.act_export,
+                                self.act_zoom_in, self.act_zoom_out, self.act_fit, self.act_export,
                                 self.act_analyze, self.act_audio, self.act_capcut]
         for a in (self.act_import, self.act_save, self.act_check):
             tb.addAction(a)
@@ -249,7 +297,7 @@ class EditorPage(QWidget):
         for a in (self.act_split, self.act_delete, self.act_ripple, self.act_join, self.act_unlink):
             tb.addAction(a)
         tb.addSeparator()
-        for a in (self.act_zoom_out, self.act_zoom_in):
+        for a in (self.act_zoom_out, self.act_zoom_in, self.act_fit):
             tb.addAction(a)
         # second row: analysis, AI helpers and export (always visible, also on 1366x768)
         tb2 = QToolBar()
@@ -317,14 +365,22 @@ class EditorPage(QWidget):
             a.setEnabled(True)
         self.project_label.setText(f"プロジェクト: {project.name}")
         self.timeline_view.canvas.mark_in = self.timeline_view.canvas.mark_out = None
+        self.waveforms.reset(project.root / "cache", {})
+        self.waveforms.ffmpeg = self.ctx.settings.ffmpeg_path or None
         self.refresh_media()
         self.refresh_timeline()
+        self.timeline_view.fit_all()
+        # once more after the layout has settled (the width is final only then)
+        QTimer.singleShot(150, self.timeline_view.fit_all)
         self.check_media(always_report=False)
 
     def _on_project_closed(self) -> None:
         self.preview.pause()
         self.preview.player.setSource("")
         self.preview._source = None
+        self.preview.set_mix(None)
+        self._mix_key = ""
+        self.solo_track_id = self.timeline_view.canvas.solo_track_id = None
         self._body.hide()
         self.no_project.show()
         for a in self.project_actions + [self.act_undo, self.act_redo]:
@@ -350,8 +406,10 @@ class EditorPage(QWidget):
         if tl is None:
             return
         names, paths, _items = self.media_maps()
+        self.waveforms.set_paths(paths)
         self.timeline_view.canvas.set_timeline(tl, names)
         self.preview.set_timeline(tl, paths)
+        self._request_mix()
         self._refresh_markers()
         s = self.ctx.session
         self.act_undo.setEnabled(s.can_undo)
@@ -526,9 +584,24 @@ class EditorPage(QWidget):
         self.timeline_view.canvas.update()
 
     def _zoom(self, factor: float) -> None:
-        cv = self.timeline_view.canvas
-        cv.set_zoom(cv.pps * factor)
-        self.timeline_view.ensure_playhead_visible()
+        self.timeline_view.zoom_at(factor)
+
+    # slider position <-> pixels per second (logarithmic: whole video ... single frames)
+    def _slider_to_pps(self, v: int) -> float:
+        lo, hi = math.log(MIN_PPS), math.log(self.timeline_view.canvas.max_pps())
+        return math.exp(lo + (hi - lo) * v / 1000)
+
+    def _zoom_from_slider(self, v: int) -> None:
+        if self._syncing_slider:
+            return
+        target = self._slider_to_pps(v)
+        self.timeline_view.zoom_at(target / self.timeline_view.canvas.pps)
+
+    def _sync_zoom_slider(self, pps: float) -> None:
+        lo, hi = math.log(MIN_PPS), math.log(self.timeline_view.canvas.max_pps())
+        self._syncing_slider = True
+        self.zoom_slider.setValue(int(round((math.log(pps) - lo) / max(hi - lo, 1e-9) * 1000)))
+        self._syncing_slider = False
 
     def _on_move(self, ids: list, delta: float, target) -> None:
         if abs(delta) < 1e-6 and target is None:
@@ -549,11 +622,67 @@ class EditorPage(QWidget):
         if tl is None:
             return
         tr = tl.track(track_id)
+        if key == "solo":
+            self.solo_track_id = None if self.solo_track_id == track_id else track_id
+            self.timeline_view.canvas.solo_track_id = self.solo_track_id
+            self.timeline_view.canvas.update()
+            self._request_mix()
+            return
+        if key == "volume":
+            v, ok = QInputDialog.getInt(self, "トラックの音量", f"{tr.name} の音量（%）",
+                                        round(tr.volume * 100), 0, 400, 5)
+            if ok and v != round(tr.volume * 100):
+                self._edit(f"{tr.name} 音量 {v}%", ops.set_track_props, track_id, volume=v / 100)
+            return
         new = not getattr(tr, key)
         label = {"muted": ("ミュート" if new else "ミュート解除") if tr.kind == "audio"
                  else ("非表示" if new else "表示"),
                  "locked": "ロック" if new else "ロック解除"}[key]
         self._edit(f"{tr.name} {label}", ops.set_track_props, track_id, **{key: new})
+
+    # ------------------------------------------------------------ mixed preview sound
+    def _request_mix(self) -> None:
+        tl = self._tl()
+        if tl is None:
+            return
+        if self.solo_track_id and not any(t.id == self.solo_track_id and t.kind == "audio"
+                                          for t in tl.tracks):
+            self.solo_track_id = self.timeline_view.canvas.solo_track_id = None
+        if tl.duration <= 0 or not any(t.kind == "audio" for t in tl.tracks):
+            self.preview.set_mix(None)
+            self._mix_key = ""
+            self.mix_note.setText("")
+            return
+        self.mixer.ffmpeg = self.ctx.settings.ffmpeg_path or "ffmpeg"
+        _n, paths, _i = self.media_maps()
+        # a cached mix arrives synchronously through _on_mix_ready and sets _mix_key
+        key = self.mixer.request(tl, paths, self.solo_track_id)
+        if key != self._mix_key:
+            # the old mix no longer matches what you would hear: don't play it
+            self.preview.set_mix(None, silent_until_mix=self.solo_track_id is not None)
+            self._mix_key = ""
+            self.mix_note.setText(self._mix_text(preparing=True))
+
+    def _on_mix_ready(self, key: str, path) -> None:
+        if key != self.mixer.latest:
+            return
+        self._mix_key = key
+        self.preview.set_mix(path)
+        self.mix_note.setText(self._mix_text(preparing=False))
+
+    def _on_mix_failed(self, msg: str) -> None:
+        self.preview.set_mix(None)
+        self._mix_key = ""
+        self.mix_note.setText("全トラックの音声を用意できませんでした（クリップ自身の音声を再生中）: " + msg[:120])
+
+    def _mix_text(self, preparing: bool) -> str:
+        tl = self._tl()
+        solo = next((t.name for t in tl.tracks if t.id == self.solo_track_id), None) if tl else None
+        if preparing:
+            return (f"ソロ「{solo}」の音声を準備中…" if solo else
+                    "全トラックの音声を準備中…（それまではクリップ自身の音声）")
+        return (f"プレビュー音声: ソロ「{solo}」のみ（トラックの S で解除）" if solo else
+                "プレビュー音声: 全トラックのミックス（M でミュート / S でソロ / % をクリックで音量）")
 
     def _on_selection(self, ids: list) -> None:
         tl = self._tl()
