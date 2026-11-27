@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, Signal
 from editai.ai import director
 from editai.ai.ollama_client import OllamaClient, OllamaError
 from editai.ai.resources import decide, snapshot
+from editai.subtitles.model import transcript_for_ai
 from editai.ui.context import AppContext
 from editai.ui.pages.common import page_header
 from editai.ui.proposals import ProposalPanel
@@ -131,7 +132,7 @@ class AssistantPage(QWidget):
         focus = self.focus_provider() if self.scope.currentData() == "range" else None
         return director.DirectorContext(
             timeline=self.ctx.session.timeline.model_copy(deep=True),
-            transcript=list(p.get_state("transcript_cues", []) or []),
+            transcript=transcript_for_ai(self.ctx.session.timeline),
             analysis=dict(p.get_state("analysis", {}) or {}),
             sounds=self.sound_names(), focus=focus)
 

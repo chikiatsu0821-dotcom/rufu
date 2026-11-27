@@ -17,6 +17,7 @@ from editai.ui.pages.editor import EditorPage
 from editai.ui.pages.home import HomePage
 from editai.ui.pages.multiview import MultiViewPage
 from editai.ui.pages.projects import ProjectsPage
+from editai.ui.pages.subtitles import SubtitlePage
 from editai.ui.pages.settings import SettingsPage
 
 PAGES: list[tuple[str, str]] = [
@@ -76,9 +77,10 @@ class MainWindow(QMainWindow):
         self.multiview = MultiViewPage(self.ctx)
         self.assistant = AssistantPage(self.ctx, focus_provider=self.editor.focus_range,
                                        sound_names=self.sound_names)
+        self.subtitles = SubtitlePage(self.ctx, playhead=lambda: self.editor.preview.position)
         built = {"home": self.home, "projects": self.projects, "editor": self.editor,
-                 "multiview": self.multiview, "assistant": self.assistant,
-                 "settings": self.settings_page}
+                 "multiview": self.multiview, "subtitles": self.subtitles,
+                 "assistant": self.assistant, "settings": self.settings_page}
         for key, label in PAGES:
             page = built.get(key) or PlaceholderPage(*PLACEHOLDERS[key])
             self.pages[key] = page

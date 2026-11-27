@@ -17,6 +17,7 @@ from editai.core.paths import (AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, PathValidatio
                                validate_media_path)
 from editai.core.project import MediaItem, MediaStatus, Project
 from editai.render.ffmpeg_render import RenderSettings, render_timeline
+from editai.subtitles.model import get_subs
 from editai.timeline import ops
 from editai.timeline.ops import EditError
 from editai.ui import theme
@@ -118,6 +119,12 @@ class EditorPage(QWidget):
         cl = QVBoxLayout(center)
         cl.setContentsMargins(0, 0, 0, 0)
         cl.addWidget(self.video, 1)
+        self.caption = QLabel("")
+        self.caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.caption.setWordWrap(True)
+        self.caption.setMinimumHeight(24)
+        self.caption.setStyleSheet("font-size: 15px; font-weight: 600; color: white;")
+        cl.addWidget(self.caption)
         cl.addLayout(transport)
         note = QLabel("プレビュー音声はクリップ自身の音声のみ。全トラックの正確なミックスは「書き出し」で確認できます。")
         note.setObjectName("Dim")
@@ -452,7 +459,22 @@ class EditorPage(QWidget):
             self.timeline_view.ensure_playhead_visible()
         self._update_time_label()
 
+    def _update_caption(self) -> None:
+        tl = self._tl()
+        if tl is None:
+            self.caption.setText("")
+            return
+        subs = get_subs(tl)
+        cur = subs.at(self.preview.position)
+        if not cur:
+            self.caption.setText("")
+            return
+        st = subs.style_for(cur[0])
+        self.caption.setStyleSheet(f"font-size: 15px; font-weight: 600; color: {st.color};")
+        self.caption.setText("\n".join((f"{c.speaker}: " if c.speaker else "") + c.text for c in cur))
+
     def _update_time_label(self) -> None:
+        self._update_caption()
         tl = self._tl()
         dur = tl.duration if tl else 0.0
         self.time_label.setText(f"{format_duration(self.preview.position)} / {format_duration(dur)}")
@@ -475,6 +497,10 @@ class EditorPage(QWidget):
             s.width = first_video.info.video.width - first_video.info.video.width % 2
             s.height = first_video.info.video.height - first_video.info.video.height % 2
             s.fps = first_video.info.video.fps or 30.0
+        if get_subs(tl).cues:
+            s.burn_subtitles = QMessageBox.question(
+                self, "書き出し", "字幕を映像に焼き込みますか？\n（CapCutで字幕を編集する場合は「いいえ」を選び、SRTを別に書き出してください）"
+            ) == QMessageBox.StandardButton.Yes
         ffmpeg = self.ctx.settings.ffmpeg_path or None
         run_with_progress(self, "書き出し中…", render_timeline, tl.model_copy(deep=True), paths,
                           Path(path), s, ffmpeg,

@@ -13,6 +13,10 @@ from editai.timeline.model import EPS, Clip, Timeline, Track, new_id
 
 MIN_CLIP = 1.0 / 120  # shortest allowed clip (seconds)
 
+# Time-anchored data stored in Timeline.meta (subtitles, effects, markers ...)
+# registers a hook here so ripple cuts keep it in sync: hook(tl, t0, t1, ripple)
+RANGE_DELETE_HOOKS: list = []
+
 
 class EditError(ValueError):
     pass
@@ -156,7 +160,25 @@ def delete_range(tl: Timeline, t0: float, t1: float, ripple: bool = True) -> flo
         for c in tl.clips:
             if c.start >= t1 - EPS:
                 c.start = max(0.0, c.start - d)
+    for hook in RANGE_DELETE_HOOKS:
+        hook(tl, t0, t1, ripple)
     return t1 - t0
+
+
+def remap_interval(a: float, b: float, t0: float, t1: float, ripple: bool) -> tuple[float, float] | None:
+    """Where does [a, b) end up after deleting [t0, t1)? None if fully removed."""
+    d = (t1 - t0) if ripple else 0.0
+    if b <= t0 + EPS:
+        return a, b
+    if a >= t1 - EPS:
+        return a - d, b - d
+    if a >= t0 - EPS and b <= t1 + EPS:
+        return None
+    na = a if a < t0 else t0 if ripple else t1
+    nb = b - d if b > t1 else t0
+    if nb - na <= EPS:
+        return None
+    return na, nb
 
 
 # --------------------------------------------------------------------- move

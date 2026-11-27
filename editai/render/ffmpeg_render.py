@@ -37,6 +37,7 @@ class RenderSettings:
     preset: str = "veryfast"
     audio_bitrate: str = "192k"
     sample_rate: int = 48000
+    burn_subtitles: bool = False
 
     @classmethod
     def preview(cls) -> "RenderSettings":
@@ -132,10 +133,23 @@ def build_chunk(tl: Timeline, media_paths: dict[int, Path], t0: float, t1: float
             n_in += 1
         vlabels.append(f"[{lab}]")
     total = t1 - t0
+    vpost = ""
+    if s.burn_subtitles:
+        from editai.subtitles.ass import write_ass
+        from editai.subtitles.model import get_subs
+        subs = get_subs(tl)
+        if subs.cues:
+            # shift cues into this chunk's local time
+            for c in subs.cues:
+                c.start, c.end = c.start - t0, c.end - t0
+            subs.cues = [c for c in subs.cues if c.end > 0 and c.start < total]
+            ass = write_ass(script.with_suffix(".ass"), subs, s.width, s.height)
+            esc = ass.as_posix().replace(":", "\\:").replace("'", "\\'")
+            vpost = f",subtitles='{esc}'"
     if len(vlabels) == 1:
-        filters.append(f"{vlabels[0]}null[vout]")
+        filters.append(f"{vlabels[0]}null{vpost}[vout]")
     else:
-        filters.append(f"{''.join(vlabels)}concat=n={len(vlabels)}:v=1:a=0[vout]")
+        filters.append(f"{''.join(vlabels)}concat=n={len(vlabels)}:v=1:a=0{vpost}[vout]")
 
     alabels = []
     for k, ap in enumerate(audio_pieces(tl, t0, t1)):
