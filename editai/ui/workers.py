@@ -72,3 +72,45 @@ def run_in_background(fn: Callable[..., Any], *args, owner: QObject | None = Non
     w.signals.failed.connect(_err)
     QThreadPool.globalInstance().start(w)
     return w
+
+
+class ProgressBridge(QObject):
+    """Thread-safe progress reporting: call .report(fraction) from any thread."""
+    progressed = Signal(float)
+
+    def report(self, fraction: float) -> None:
+        self.progressed.emit(float(fraction))
+
+
+def run_with_progress(parent, title: str, fn: Callable[..., Any], *args,
+                      on_done: Callable[[Any], None] | None = None,
+                      on_error: Callable[[str], None] | None = None, **kwargs) -> Worker:
+    """Run fn(*args, progress=cb, cancel=event, **kwargs) with a cancellable progress dialog."""
+    import threading
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QProgressDialog
+
+    cancel = threading.Event()
+    dlg = QProgressDialog(title, "中止", 0, 1000, parent)
+    dlg.setWindowTitle(title)
+    dlg.setWindowModality(Qt.WindowModality.WindowModal)
+    dlg.setMinimumDuration(300)
+    dlg.canceled.connect(cancel.set)
+    bridge = ProgressBridge()
+    bridge.progressed.connect(lambda f: dlg.setValue(int(f * 1000)))
+
+    def done(result):
+        dlg.close()
+        bridge.deleteLater()
+        if on_done:
+            on_done(result)
+
+    def err(msg):
+        dlg.close()
+        bridge.deleteLater()
+        if on_error:
+            on_error(msg)
+
+    return run_in_background(fn, *args, owner=parent, on_done=done, on_error=err,
+                             progress=bridge.report, cancel=cancel, **kwargs)

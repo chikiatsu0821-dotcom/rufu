@@ -1,4 +1,4 @@
-"""Edit screen (Phase 1: layout + media import. Preview/timeline editing come in Phase 2)."""
+"""Edit screen: media, preview, timeline, clip properties, history."""
 
 from __future__ import annotations
 
@@ -6,18 +6,26 @@ from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QAction, QColor, QKeySequence
-from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QMenu,
-                               QMessageBox, QPushButton, QSizePolicy, QSplitter, QTabWidget, QTextBrowser,
-                               QToolBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtGui import QAction, QColor, QKeySequence, QShortcut
+from PySide6.QtMultimediaWidgets import QVideoWidget
+from PySide6.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout, QLabel, QListWidget,
+                               QMenu, QMessageBox, QPushButton, QSizePolicy, QSplitter,
+                               QStackedWidget, QTabWidget, QTextBrowser, QToolBar, QTreeWidget,
+                               QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from editai.core.paths import AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, PathValidationError, \
-    validate_media_path
+from editai.core.paths import (AUDIO_EXTENSIONS, VIDEO_EXTENSIONS, PathValidationError,
+                               validate_media_path)
 from editai.core.project import MediaItem, MediaStatus, Project
+from editai.render.ffmpeg_render import RenderSettings, render_timeline
+from editai.timeline import ops
+from editai.timeline.ops import EditError
 from editai.ui import theme
+from editai.ui.clip_inspector import ClipInspector
 from editai.ui.context import AppContext
-from editai.ui.pages.common import panel, placeholder_label
-from editai.ui.workers import run_in_background
+from editai.ui.pages.common import placeholder_label
+from editai.ui.preview import PreviewController
+from editai.ui.timeline_widget import TimelineView
+from editai.ui.workers import run_in_background, run_with_progress
 from editai.video.probe import MediaInfo, format_duration, probe
 
 STATUS_LABEL = {MediaStatus.OK: "", MediaStatus.MISSING: "見つかりません",
@@ -57,64 +65,101 @@ class EditorPage(QWidget):
         self.media_tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.media_tree.customContextMenuRequested.connect(self._media_menu)
         self.media_tree.currentItemChanged.connect(lambda *_: self._show_details())
+        self.media_tree.itemDoubleClicked.connect(lambda *_: self.add_selected_to_timeline())
         self.media_tree.setColumnWidth(0, 150)
         self.media_tree.setColumnWidth(1, 44)
         self.media_tree.setColumnWidth(2, 80)
-        left_tabs = QTabWidget()
-        left_tabs.addTab(self.media_tree, "素材")
-        left_tabs.addTab(placeholder_label("音源ライブラリ（Phase 8）"), "音源")
-        left_tabs.addTab(placeholder_label("テンプレート（Phase 9）"), "テンプレート")
-        left_tabs.setMinimumWidth(220)
+        media_box = QWidget()
+        ml = QVBoxLayout(media_box)
+        ml.setContentsMargins(0, 0, 0, 0)
+        ml.addWidget(self.media_tree)
+        b_add_tl = QPushButton("タイムラインに追加 ↓")
+        b_add_tl.setToolTip("選択した素材をタイムラインの最後に追加（ダブルクリックでも可）")
+        b_add_tl.clicked.connect(self.add_selected_to_timeline)
+        ml.addWidget(b_add_tl)
+        self.left_tabs = QTabWidget()
+        self.left_tabs.addTab(media_box, "素材")
+        self.left_tabs.setMinimumWidth(220)
 
         # center: preview
-        self.preview = placeholder_label(
-            "プレビュー\n\n動画の再生・再生位置移動は Phase 2 で実装予定です。\n"
-            "左の「素材」に動画をドラッグ＆ドロップできます。")
+        self.video = QVideoWidget()
+        self.video.setMinimumSize(320, 180)
+        self.video.setStyleSheet("background: black;")
+        self.preview = PreviewController(self.video)
+        self.preview.position_changed.connect(self._on_position)
+        self.preview.playing_changed.connect(
+            lambda on: self.b_play.setText("⏸ 停止" if on else "▶ 再生"))
         transport = QHBoxLayout()
-        for text in ("⏮", "▶ 再生", "⏭"):
-            b = QPushButton(text)
-            b.setEnabled(False)
-            b.setToolTip("Phase 2 で実装予定")
+        self.b_start = QPushButton("⏮")
+        self.b_start.setToolTip("先頭へ (Home)")
+        self.b_start.clicked.connect(lambda: self.preview.seek(0))
+        self.b_back = QPushButton("◀1")
+        self.b_back.setToolTip("1フレーム戻る (←)")
+        self.b_back.clicked.connect(lambda: self.preview.step_frames(-1))
+        self.b_play = QPushButton("▶ 再生")
+        self.b_play.setToolTip("再生 / 停止 (Space)")
+        self.b_play.clicked.connect(self.preview.toggle)
+        self.b_fwd = QPushButton("1▶")
+        self.b_fwd.setToolTip("1フレーム進む (→)")
+        self.b_fwd.clicked.connect(lambda: self.preview.step_frames(1))
+        self.b_in = QPushButton("IN")
+        self.b_in.setToolTip("範囲の開始を再生位置に (I)")
+        self.b_in.clicked.connect(self.mark_in)
+        self.b_out = QPushButton("OUT")
+        self.b_out.setToolTip("範囲の終了を再生位置に (O)")
+        self.b_out.clicked.connect(self.mark_out)
+        for b in (self.b_start, self.b_back, self.b_play, self.b_fwd, self.b_in, self.b_out):
             transport.addWidget(b)
         transport.addStretch(1)
         self.time_label = QLabel("00:00.000 / 00:00.000")
-        self.time_label.setObjectName("Dim")
         transport.addWidget(self.time_label)
         center = QWidget()
         cl = QVBoxLayout(center)
         cl.setContentsMargins(0, 0, 0, 0)
-        cl.addWidget(panel(self.preview), 1)
+        cl.addWidget(self.video, 1)
         cl.addLayout(transport)
+        note = QLabel("プレビュー音声はクリップ自身の音声のみ。全トラックの正確なミックスは「書き出し」で確認できます。")
+        note.setObjectName("Dim")
+        note.setWordWrap(True)
+        cl.addWidget(note)
 
-        # right: AI proposals / details
+        # right: details / clip / AI / history
         self.details = QTextBrowser()
         self.details.setOpenLinks(False)
-        right_tabs = QTabWidget()
-        right_tabs.addTab(self.details, "詳細")
-        right_tabs.addTab(placeholder_label(
-            "AI提案（Phase 4以降）\n\nAIの提案はここに表示され、\n採用・修正・却下を選べます。"), "AI提案")
-        right_tabs.setMinimumWidth(240)
+        self.inspector = ClipInspector()
+        self.inspector.apply_requested.connect(self._apply_clip_props)
+        self.detail_stack = QStackedWidget()
+        self.detail_stack.addWidget(self.details)
+        self.detail_stack.addWidget(self.inspector)
+        self.history = QListWidget()
+        self.right_tabs = QTabWidget()
+        self.right_tabs.addTab(self.detail_stack, "詳細")
+        self.ai_tab_index = self.right_tabs.addTab(placeholder_label(
+            "AI提案\n\nAIの提案はここに表示され、\n採用・修正・却下を選べます。"), "AI提案")
+        self.right_tabs.addTab(self.history, "編集履歴")
+        self.right_tabs.setMinimumWidth(250)
 
         # bottom: timeline
-        self.timeline = placeholder_label(
-            "タイムライン\n\nクリップ移動・分割・削除・トリミング・Undo/Redo は Phase 2 で実装予定です。")
-        timeline_panel = panel(self.timeline)
-        timeline_panel.setMinimumHeight(120)
+        self.timeline_view = TimelineView()
+        cv = self.timeline_view.canvas
+        cv.seek_requested.connect(self.preview.seek)
+        cv.move_requested.connect(self._on_move)
+        cv.trim_requested.connect(self._on_trim)
+        cv.selection_changed.connect(self._on_selection)
+        cv.track_toggle_requested.connect(self._on_track_toggle)
 
         top = QSplitter(Qt.Orientation.Horizontal)
-        top.addWidget(left_tabs)
+        top.addWidget(self.left_tabs)
         top.addWidget(center)
-        top.addWidget(right_tabs)
-        top.setStretchFactor(0, 0)
+        top.addWidget(self.right_tabs)
         top.setStretchFactor(1, 1)
-        top.setStretchFactor(2, 0)
         top.setSizes([280, 800, 320])
         vsplit = QSplitter(Qt.Orientation.Vertical)
         vsplit.addWidget(top)
-        vsplit.addWidget(timeline_panel)
+        vsplit.addWidget(self.timeline_view)
         vsplit.setStretchFactor(0, 3)
-        vsplit.setStretchFactor(1, 1)
-        vsplit.setSizes([600, 220])
+        vsplit.setStretchFactor(1, 2)
+        vsplit.setSizes([520, 300])
         body = QWidget()
         bl = QVBoxLayout(body)
         bl.setContentsMargins(8, 8, 8, 8)
@@ -125,38 +170,64 @@ class EditorPage(QWidget):
             "プロジェクトが開かれていません。\nホームまたはプロジェクト一覧から作成・選択してください。")
         root.addWidget(self.no_project, 1)
         self._body = body
+        self._install_shortcuts()
 
         ctx.project_opened.connect(self._on_project_opened)
         ctx.project_closed.connect(self._on_project_closed)
         ctx.settings_changed.connect(lambda _s: self._show_details())
+        ctx.timeline_changed.connect(self.refresh_timeline)
         self._on_project_closed()
 
     # ------------------------------------------------------------------ UI
     def _build_toolbar(self) -> QToolBar:
         tb = QToolBar()
         tb.setMovable(False)
-        self.act_import = QAction("＋ 素材を追加", self)
-        self.act_import.setShortcut(QKeySequence("Ctrl+I"))
-        self.act_import.triggered.connect(self.choose_files)
-        self.act_save = QAction("保存", self)
-        self.act_save.setShortcut(QKeySequence.StandardKey.Save)
-        self.act_save.triggered.connect(self._save)
-        self.act_check = QAction("素材チェック", self)
-        self.act_check.triggered.connect(lambda: self.check_media(always_report=True))
-        self.act_undo = QAction("元に戻す", self)
-        self.act_redo = QAction("やり直し", self)
-        for a in (self.act_undo, self.act_redo):
-            a.setEnabled(False)
-            a.setToolTip("Phase 2 で実装予定")
+
+        def act(text, slot, shortcut=None, tip=""):
+            a = QAction(text, self)
+            if shortcut:
+                a.setShortcut(QKeySequence(shortcut))
+                a.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            a.setToolTip(f"{tip or text}" + (f" ({QKeySequence(shortcut).toString()})" if shortcut else ""))
+            a.triggered.connect(slot)
+            return a
+
+        self.act_import = act("＋ 素材", self.choose_files, "Ctrl+I", "素材を追加")
+        self.act_save = act("保存", self._save, QKeySequence.StandardKey.Save)
+        self.act_check = act("素材チェック", lambda: self.check_media(always_report=True))
+        self.act_undo = act("元に戻す", self.undo, QKeySequence.StandardKey.Undo)
+        self.act_redo = act("やり直し", self.redo, "Ctrl+Y")
+        self.act_split = act("分割", self.split, "S", "再生位置で分割")
+        self.act_delete = act("削除", self.delete_selected, QKeySequence.StandardKey.Delete,
+                              "選択クリップを削除（隙間は残る）")
+        self.act_ripple = act("範囲を詰めて削除", self.ripple_delete_range, "Shift+Delete",
+                              "IN〜OUTの範囲を全トラックから削除して詰める")
+        self.act_join = act("結合", self.join_selected, "J", "連続した2つのクリップを結合")
+        self.act_unlink = act("リンク解除", self.unlink_selected, "", "映像と音声のリンクを解除")
+        self.act_zoom_in = act("拡大", lambda: self._zoom(1.5), "Ctrl+=")
+        self.act_zoom_out = act("縮小", lambda: self._zoom(1 / 1.5), "Ctrl+-")
+        self.act_export = act("書き出し", self.export_render, "Ctrl+E",
+                              "タイムラインを動画として書き出し（元ファイルは変更しません）")
         self.act_detail = QAction("詳細モード", self)
         self.act_detail.setCheckable(True)
         self.act_detail.setChecked(self.ctx.settings.detail_mode)
         self.act_detail.toggled.connect(self._toggle_detail)
+        self.project_actions = [self.act_import, self.act_save, self.act_check, self.act_split,
+                                self.act_delete, self.act_ripple, self.act_join, self.act_unlink,
+                                self.act_zoom_in, self.act_zoom_out, self.act_export]
         for a in (self.act_import, self.act_save, self.act_check):
             tb.addAction(a)
         tb.addSeparator()
-        tb.addAction(self.act_undo)
-        tb.addAction(self.act_redo)
+        for a in (self.act_undo, self.act_redo):
+            tb.addAction(a)
+        tb.addSeparator()
+        for a in (self.act_split, self.act_delete, self.act_ripple, self.act_join, self.act_unlink):
+            tb.addAction(a)
+        tb.addSeparator()
+        for a in (self.act_zoom_out, self.act_zoom_in):
+            tb.addAction(a)
+        tb.addSeparator()
+        tb.addAction(self.act_export)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         tb.addWidget(spacer)
@@ -165,8 +236,24 @@ class EditorPage(QWidget):
         tb.addWidget(self.project_label)
         tb.addSeparator()
         tb.addAction(self.act_detail)
-        self._toolbar = tb
+        for a in tb.actions():
+            self.addAction(a)
         return tb
+
+    def _install_shortcuts(self) -> None:
+        ctxs = Qt.ShortcutContext.WidgetWithChildrenShortcut
+        for key, fn in (("Space", lambda: self.preview.toggle()),
+                        ("Left", lambda: self.preview.step_frames(-1)),
+                        ("Right", lambda: self.preview.step_frames(1)),
+                        ("Shift+Left", lambda: self.preview.seek(self.preview.position - 1)),
+                        ("Shift+Right", lambda: self.preview.seek(self.preview.position + 1)),
+                        ("Home", lambda: self.preview.seek(0)),
+                        ("End", lambda: self.preview.seek(self._tl().duration if self._tl() else 0)),
+                        ("I", self.mark_in), ("O", self.mark_out),
+                        ("Ctrl+Shift+Z", self.redo)):
+            sc = QShortcut(QKeySequence(key), self)
+            sc.setContext(ctxs)
+            sc.activated.connect(fn)
 
     def _toggle_detail(self, on: bool) -> None:
         s = self.ctx.settings.model_copy(update={"detail_mode": on})
@@ -176,28 +263,216 @@ class EditorPage(QWidget):
     def project(self) -> Project | None:
         return self.ctx.project
 
+    def _tl(self):
+        return self.ctx.session.timeline if self.ctx.session else None
+
     def _on_project_opened(self, project: Project) -> None:
         self._body.show()
         self.no_project.hide()
-        for a in (self.act_import, self.act_save, self.act_check):
+        for a in self.project_actions:
             a.setEnabled(True)
         self.project_label.setText(f"プロジェクト: {project.name}")
+        self.timeline_view.canvas.mark_in = self.timeline_view.canvas.mark_out = None
         self.refresh_media()
+        self.refresh_timeline()
         self.check_media(always_report=False)
 
     def _on_project_closed(self) -> None:
+        self.preview.pause()
+        self.preview.player.setSource("")
+        self.preview._source = None
         self._body.hide()
         self.no_project.show()
-        for a in (self.act_import, self.act_save, self.act_check):
+        for a in self.project_actions + [self.act_undo, self.act_redo]:
             a.setEnabled(False)
         self.project_label.setText("")
         self.media_tree.clear()
         self.details.clear()
+        self.history.clear()
 
     def _save(self) -> None:
         if self.project:
             self.ctx.autosave_now()
             self.ctx.message.emit("保存しました")
+
+    # ------------------------------------------------------------ timeline
+    def media_maps(self) -> tuple[dict[int, str], dict[int, Path], dict[int, MediaItem]]:
+        items = {m.id: m for m in self.project.list_media()} if self.project else {}
+        return ({i: (m.label or m.file_name) for i, m in items.items()},
+                {i: m.path for i, m in items.items()}, items)
+
+    def refresh_timeline(self) -> None:
+        tl = self._tl()
+        if tl is None:
+            return
+        names, paths, _items = self.media_maps()
+        self.timeline_view.canvas.set_timeline(tl, names)
+        self.preview.set_timeline(tl, paths)
+        s = self.ctx.session
+        self.act_undo.setEnabled(s.can_undo)
+        self.act_redo.setEnabled(s.can_redo)
+        self.act_undo.setToolTip(f"元に戻す: {s.undo_stack[-1].label}" if s.can_undo else "元に戻す")
+        self.act_redo.setToolTip(f"やり直し: {s.redo_stack[-1].label}" if s.can_redo else "やり直し")
+        self.history.clear()
+        for at, label in reversed(s.log[-300:]):
+            self.history.addItem(f"{at[11:]}  {label}")
+        self._on_selection(self.timeline_view.canvas.selected)
+        self._update_time_label()
+
+    def _edit(self, label: str, fn, /, *args, **kwargs) -> bool:
+        try:
+            self.ctx.edit(label, fn, *args, **kwargs)
+        except EditError as exc:
+            self.ctx.message.emit(str(exc))
+            if self.isVisible():
+                QMessageBox.information(self, label, str(exc))
+            return False
+        self.ctx.message.emit(label)
+        return True
+
+    def add_selected_to_timeline(self) -> None:
+        if not self.project or not self.ctx.session:
+            return
+        ids = self._selected_ids()
+        if not ids and self.media_tree.currentItem():
+            ids = [self.media_tree.currentItem().data(0, Qt.ItemDataRole.UserRole)]
+        for mid in ids:
+            m = self.project.get_media(mid)
+            if m is None:
+                continue
+            if m.status == MediaStatus.MISSING:
+                self.ctx.message.emit(f"{m.file_name} が見つからないため追加できません")
+                continue
+            self._edit(f"タイムラインに追加: {m.file_name}", ops.add_media, m.id, m.kind,
+                       m.duration, m.info.audio_track_count)
+
+    def split(self) -> None:
+        sel = self.timeline_view.canvas.selected or None
+        self._edit("分割", ops.split_at, self.preview.position, sel)
+
+    def delete_selected(self) -> None:
+        sel = self.timeline_view.canvas.selected
+        if sel:
+            self._edit(f"クリップ削除（{len(sel)}件）", ops.delete_clips, sel)
+
+    def ripple_delete_range(self) -> None:
+        cv = self.timeline_view.canvas
+        if cv.mark_in is None or cv.mark_out is None or cv.mark_out <= cv.mark_in:
+            QMessageBox.information(self, "範囲を詰めて削除",
+                                    "IN（I キー）と OUT（O キー）で削除する範囲を指定してください。")
+            return
+        t0, t1 = cv.mark_in, cv.mark_out
+        if self._edit(f"範囲を詰めて削除 {format_duration(t0)}〜{format_duration(t1)}",
+                      ops.delete_range, t0, t1, True):
+            cv.mark_in = cv.mark_out = None
+            self.preview.seek(t0)
+
+    def join_selected(self) -> None:
+        sel = self.timeline_view.canvas.selected
+        tl = self._tl()
+        if tl is None or len(sel) != 2:
+            QMessageBox.information(self, "結合", "結合する2つのクリップを選択してください（Ctrl+クリック）。")
+            return
+        self._edit("結合", ops.join_clips, sel[0], sel[1])
+
+    def unlink_selected(self) -> None:
+        sel = self.timeline_view.canvas.selected
+        if sel:
+            self._edit("リンク解除", ops.unlink, sel)
+
+    def undo(self) -> None:
+        if self.ctx.session and (label := self.ctx.session.undo()):
+            self.ctx.message.emit(f"元に戻しました: {label}")
+
+    def redo(self) -> None:
+        if self.ctx.session and (label := self.ctx.session.redo()):
+            self.ctx.message.emit(f"やり直しました: {label}")
+
+    def mark_in(self) -> None:
+        self.timeline_view.canvas.mark_in = self.preview.position
+        self.timeline_view.canvas.update()
+
+    def mark_out(self) -> None:
+        self.timeline_view.canvas.mark_out = self.preview.position
+        self.timeline_view.canvas.update()
+
+    def _zoom(self, factor: float) -> None:
+        cv = self.timeline_view.canvas
+        cv.set_zoom(cv.pps * factor)
+        self.timeline_view.ensure_playhead_visible()
+
+    def _on_move(self, ids: list, delta: float, target) -> None:
+        if abs(delta) < 1e-6 and target is None:
+            return
+        self._edit("クリップ移動", ops.move_clips, ids, delta, target)
+
+    def _on_trim(self, clip_id: str, edge: str, t: float) -> None:
+        tl = self._tl()
+        if tl is None:
+            return
+        c = tl.clip(clip_id)
+        _n, _p, items = self.media_maps()
+        m = items.get(c.media_id)
+        self._edit("トリミング", ops.trim_clip, clip_id, edge, t, m.duration if m else None)
+
+    def _on_track_toggle(self, track_id: str, key: str) -> None:
+        tl = self._tl()
+        if tl is None:
+            return
+        tr = tl.track(track_id)
+        new = not getattr(tr, key)
+        label = {"muted": ("ミュート" if new else "ミュート解除") if tr.kind == "audio"
+                 else ("非表示" if new else "表示"),
+                 "locked": "ロック" if new else "ロック解除"}[key]
+        self._edit(f"{tr.name} {label}", ops.set_track_props, track_id, **{key: new})
+
+    def _on_selection(self, ids: list) -> None:
+        tl = self._tl()
+        if tl is not None and ids:
+            names, _p, _i = self.media_maps()
+            self.inspector.show_clips(tl, ids, names)
+            if self.inspector.ids:
+                self.detail_stack.setCurrentWidget(self.inspector)
+                return
+        self.detail_stack.setCurrentWidget(self.details)
+
+    def _apply_clip_props(self, ids: list, props: dict) -> None:
+        self._edit("クリップの設定を変更", ops.set_clip_props, ids, **props)
+
+    def _on_position(self, t: float) -> None:
+        self.timeline_view.canvas.set_playhead(t)
+        if self.preview.playing:
+            self.timeline_view.ensure_playhead_visible()
+        self._update_time_label()
+
+    def _update_time_label(self) -> None:
+        tl = self._tl()
+        dur = tl.duration if tl else 0.0
+        self.time_label.setText(f"{format_duration(self.preview.position)} / {format_duration(dur)}")
+
+    def export_render(self) -> None:
+        tl = self._tl()
+        if not self.project or tl is None or tl.duration <= 0:
+            QMessageBox.information(self, "書き出し", "タイムラインが空です。")
+            return
+        default = self.project.root / "exports" / "timeline.mp4"
+        default.parent.mkdir(exist_ok=True)
+        path, _ = QFileDialog.getSaveFileName(self, "書き出し先", str(default), "MP4 (*.mp4)")
+        if not path:
+            return
+        _n, paths, items = self.media_maps()
+        first_video = next((items[c.media_id] for c in tl.clips
+                            if c.media_id in items and items[c.media_id].info.video), None)
+        s = RenderSettings()
+        if first_video and first_video.info.video:
+            s.width = first_video.info.video.width - first_video.info.video.width % 2
+            s.height = first_video.info.video.height - first_video.info.video.height % 2
+            s.fps = first_video.info.video.fps or 30.0
+        ffmpeg = self.ctx.settings.ffmpeg_path or None
+        run_with_progress(self, "書き出し中…", render_timeline, tl.model_copy(deep=True), paths,
+                          Path(path), s, ffmpeg,
+                          on_done=lambda out: QMessageBox.information(self, "書き出し", f"書き出しました:\n{out}"),
+                          on_error=lambda m: QMessageBox.warning(self, "書き出しに失敗", m))
 
     # --------------------------------------------------------------- media
     def refresh_media(self) -> None:
@@ -330,10 +605,19 @@ class EditorPage(QWidget):
             self, "プロジェクトから外す",
             f"{len(items)} 件の素材をプロジェクトから外しますか？\n\n{names}\n\n"
             "元のファイルは削除されません。")
-        if ans == QMessageBox.StandardButton.Yes:
-            for i in items:
-                self.project.remove_media_reference(i.id)
-            self.refresh_media()
+        if ans != QMessageBox.StandardButton.Yes:
+            return
+        tl = self._tl()
+        used = {c.media_id for c in tl.clips} if tl else set()
+        blocked = [i.file_name for i in items if i.id in used]
+        if blocked:
+            QMessageBox.information(self, "プロジェクトから外す",
+                                    "タイムラインで使用中の素材は外せません。先にクリップを削除してください:\n"
+                                    + "\n".join(blocked[:10]))
+            items = [i for i in items if i.id not in used]
+        for i in items:
+            self.project.remove_media_reference(i.id)
+        self.refresh_media()
 
     def _relink(self, item: MediaItem) -> None:
         f, _ = QFileDialog.getOpenFileName(self, f"{item.file_name} の場所を指定",
@@ -352,6 +636,7 @@ class EditorPage(QWidget):
                     return
             self.project.relink_media(item.id, info)
             self.refresh_media()
+            self.refresh_timeline()
 
         run_in_background(probe, f, ffprobe, owner=self, on_done=done,
                           on_error=lambda m: QMessageBox.warning(self, "再リンクできません", m))
@@ -364,11 +649,12 @@ class EditorPage(QWidget):
         if it is None:
             n = self.media_tree.topLevelItemCount()
             self.details.setHtml(f"<p>素材 {n} 件</p><p style='color:{theme.TEXT_DIM}'>"
-                                 "素材を選択すると詳細が表示されます。</p>")
+                                 "素材を選択すると詳細が表示されます。ダブルクリックでタイムラインに追加します。</p>")
             return
         m = self.project.get_media(it.data(0, Qt.ItemDataRole.UserRole))
         if m is not None:
             self.details.setHtml(media_details_html(m, self.ctx.settings.detail_mode))
+            self.detail_stack.setCurrentWidget(self.details)
 
     # --------------------------------------------------------- drag & drop
     def dragEnterEvent(self, e) -> None:
