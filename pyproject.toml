@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "edit-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "Edit AI - AI-assisted, non-destructive video editing companion (Windows / CapCut workflow)"
 requires-python = ">=3.12"
 dependencies = [

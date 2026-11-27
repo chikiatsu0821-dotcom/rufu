@@ -20,7 +20,10 @@ Windows 向け AI 動画編集支援アプリ「Edit AI」。Python 3.12 + PySid
 - 存在しないAIモデル名・タグを指定しない（導入時に公式で確認する）
 - 音声トラックの役割（マイク/Discord/ゲーム音）を**トラック順だけで断定しない**。ユーザー確認を必須にする
 - CapCut の公開APIがあると仮定しない。プロジェクトファイルへの書き込みは互換性・安全性確認まで無効
-- 不明な処理は安全側に倒す。UIスレッドをブロックしない（重い処理は `editai.ui.workers.run_in_background`）
+- 不明な処理は安全側に倒す。UIスレッドをブロックしない（重い処理は `editai.ui.workers.run_in_background` / `run_with_progress`）
+- AI・分析・品質の変更は必ず Proposal 経由（`ai.apply` / `quality.check.FIXES` のホワイトリスト）で、ユーザー承認後に `ctx.edit` で適用する
+- 時間に結びつくデータを `Timeline.meta` に追加したら `RANGE_DELETE_HOOKS` に登録する
+- CapCut プロジェクトへの書き込み（`capcut.project_reader.WRITE_ENABLED`）を勝手に有効にしない
 
 ## 事前にユーザー確認が必要な操作
 
@@ -28,7 +31,7 @@ Windows 向け AI 動画編集支援アプリ「Edit AI」。Python 3.12 + PySid
 
 ## 開発の進め方
 
-- docs/DEVELOPMENT_STATUS.md のロードマップ順（Phase 0 → 11）に進める
+- Phase 0〜11 は実装・自動テスト済み。Windows 実機での確認が残っている（docs/DEVELOPMENT_STATUS.md）
 - 各フェーズ: 実装 → テスト → 不具合修正 → 動作確認 → ドキュメント更新
 - 動作確認していない機能を完成扱いにしない。未実装は画面上・ドキュメント上で明示する
 - 重要な仕様が不明なときは勝手に決めず、影響を説明して確認する

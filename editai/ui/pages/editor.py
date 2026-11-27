@@ -251,27 +251,38 @@ class EditorPage(QWidget):
         tb.addSeparator()
         for a in (self.act_zoom_out, self.act_zoom_in):
             tb.addAction(a)
-        tb.addSeparator()
+        # second row: analysis, AI helpers and export (always visible, also on 1366x768)
+        tb2 = QToolBar()
+        tb2.setMovable(False)
         self.mode_combo = QComboBox()
         self.mode_combo.addItem("長尺", "long")
         self.mode_combo.addItem("Shorts", "shorts")
         self.mode_combo.setToolTip("分析の基準（Shortsはテンポ重視でより細かく提案します）")
-        tb.addWidget(self.mode_combo)
-        tb.addAction(self.act_analyze)
-        tb.addAction(self.act_audio)
-        tb.addAction(self.act_export)
-        tb.addAction(self.act_capcut)
+        tb2.addWidget(QLabel(" 分析: "))
+        tb2.addWidget(self.mode_combo)
+        tb2.addAction(self.act_analyze)
+        tb2.addAction(self.act_audio)
+        tb2.addSeparator()
+        tb2.addAction(self.act_export)
+        tb2.addAction(self.act_capcut)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        tb.addWidget(spacer)
+        tb2.addWidget(spacer)
         self.project_label = QLabel("")
         self.project_label.setObjectName("Dim")
-        tb.addWidget(self.project_label)
-        tb.addSeparator()
-        tb.addAction(self.act_detail)
-        for a in tb.actions():
+        tb2.addWidget(self.project_label)
+        tb2.addSeparator()
+        tb2.addAction(self.act_detail)
+        for a in tb.actions() + tb2.actions():
             self.addAction(a)
-        return tb
+        box = QWidget()
+        bl = QVBoxLayout(box)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+        bl.addWidget(tb)
+        bl.addWidget(tb2)
+        self._toolbar = tb
+        return box
 
     def _install_shortcuts(self) -> None:
         ctxs = Qt.ShortcutContext.WidgetWithChildrenShortcut

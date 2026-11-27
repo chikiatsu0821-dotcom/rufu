@@ -12,7 +12,6 @@ from editai import APP_NAME
 from editai.core.project import Project, ProjectError
 from editai.ui.context import AppContext
 from editai.ui.pages.assistant import AssistantPage
-from editai.ui.pages.common import PlaceholderPage
 from editai.ui.pages.editor import EditorPage
 from editai.ui.pages.effects import EffectsPage
 from editai.ui.pages.home import HomePage
@@ -35,28 +34,6 @@ PAGES: list[tuple[str, str]] = [
     ("assistant", "AIアシスタント"),
     ("settings", "設定"),
 ]
-
-PLACEHOLDERS = {
-    "multiview": ("複数視点編集", "複数人がそれぞれの視点で録画した動画を、同じ時間軸で編集します。", "Phase 3 / 7",
-                  ["1人1ファイルの読み込みと音声トラック（マイク/Discord/ゲーム音）の割り当て",
-                   "音声波形などによる自動同期（確信度表示・手動修正）", "全視点の同時プレビュー",
-                   "AIによる視点切り替え提案（理由表示・採用/修正/却下）"]),
-    "subtitles": ("字幕スタジオ", "文字起こしと字幕・テロップの編集。", "Phase 5",
-                  ["faster-whisper による文字起こし", "字幕の追加・分割・結合・一括修正",
-                   "話者識別（各人のマイク音声を利用）", "SRT 入出力", "テロップデザインとテンプレート"]),
-    "effects": ("演出スタジオ", "ズーム・揺れ・フラッシュなどの演出。", "Phase 8",
-                ["演出ごとの強さ・速度・長さの調整", "AIによる演出提案（承認制）", "演出過多の警告"]),
-    "sounds": ("音源ライブラリ", "登録済みのBGM・効果音の管理。", "Phase 8",
-               ["フォルダ単位の登録", "カテゴリ・タグ・お気に入り・試聴", "ライセンス情報の記録",
-                "インターネットから無断でダウンロードしません"]),
-    "templates": ("テンプレート", "素材・テロップ・演出・編集スタイルのテンプレート。", "Phase 9",
-                  ["5階層のテンプレート管理", "初期プリセット（エンタメ実況・シネマティック・Shorts・解説）",
-                   "複製・編集・バージョン管理"]),
-    "assistant": ("AIアシスタント", "自然言語で編集を相談できます。AIは提案のみ行い、適用はあなたが決めます。",
-                  "Phase 4",
-                  ["Ollama によるローカルAI（有料APIは不要）", "JSON編集プランの検証（Pydantic）とプレビュー",
-                   "AIに任意のコードやコマンドを実行させない設計", "GPU / VRAM の監視と負荷制御"]),
-}
 
 
 class MainWindow(QMainWindow):
@@ -89,7 +66,7 @@ class MainWindow(QMainWindow):
                  "multiview": self.multiview, "subtitles": self.subtitles, "effects": self.effects,
                  "sounds": self.sounds, "assistant": self.assistant, "settings": self.settings_page}
         for key, label in PAGES:
-            page = built.get(key) or PlaceholderPage(*PLACEHOLDERS[key])
+            page = built[key]
             self.pages[key] = page
             self.stack.addWidget(page)
             QListWidgetItem(label, self.nav).setData(256, key)

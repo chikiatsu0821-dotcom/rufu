@@ -114,6 +114,9 @@ class EffectsPage(QWidget):
         b.clicked.connect(self.apply_params)
         form.addRow(b)
         rl.addWidget(g)
+        defaults = fx.Effect(type="zoom_in", start=0, end=1)
+        for k, sp in self.fields.items():
+            sp.setValue(getattr(defaults, k))
         self.video = QVideoWidget()
         self.video.setMinimumSize(320, 180)
         self.player = QMediaPlayer(self)
