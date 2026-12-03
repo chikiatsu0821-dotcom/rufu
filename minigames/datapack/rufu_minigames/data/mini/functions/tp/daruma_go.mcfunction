@@ -8,5 +8,5 @@ tag @s add mini.in_dr
 tag @s add mini.in_any
 title @s times 5 40 10
 title @s title {"text":"だるまさんがころんだ","color":"gold","bold":true}
-title @s subtitle {"text":"スタートパネルを右クリックで開始","color":"white"}
+title @s subtitle {"text":"スタートを右クリック","color":"white"}
 execute as @s at @s run playsound minecraft:entity.enderman.teleport master @s ~ ~ ~ 0.7 1.2

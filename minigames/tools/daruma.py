@@ -190,14 +190,10 @@ def build_parts():
 # ======================================================================== ゲーム
 def build(dp: Datapack):
     # ---------------------------------------------------- 仕掛けの召喚
-    rules = ["", {"text": "だるまさんがころんだ\n", "color": "gold", "bold": True},
-             {"text": "鬼が「だるまさんがころんだ」と\n言っている間だけ動ける。\n\n", "color": "white"},
-             {"text": "振り向いた鬼に動きを見られたら", "color": "white"},
-             {"text": "アウト！\n", "color": "red", "bold": True},
-             {"text": "（視点を動かすだけでもアウト）\n\n", "color": "gray"},
-             {"text": f"{TIME_LIMIT // 20}秒以内", "color": "yellow", "bold": True},
-             {"text": "に鬼をクリックでクリア！\n\n", "color": "white"},
-             {"text": "⚠ 言い終わる前に振り向くことも…\n⚠ 振り向くフリにも注意", "color": "#ff9a8a"}]
+    rules = ["", {"text": "だるまさんがころんだ\n\n", "color": "gold", "bold": True},
+             {"text": "鬼が後ろを向いている間だけ動ける\n", "color": "white"},
+             {"text": "見られたらアウト（視点もNG）\n", "color": "red"},
+             {"text": f"{TIME_LIMIT // 20}秒以内に鬼をクリック", "color": "yellow", "bold": True}]
     spawn = [
         "kill @e[tag=mini.dr]",
         f'summon item_display {A(13.5, 2, 72.5)} {{Tags:["mini","mini.dr","mini.dr.oni"],item:{{id:"minecraft:paper",'
@@ -211,8 +207,7 @@ def build(dp: Datapack):
         # ロビー
         text_display(A(2.2, 2.2, 7.5), rules, ["mini", "mini.dr"], scale=0.9, line_width=230),
         text_display(A(24.3, 2.2, 7.5), ["", {"text": "▶ スタート\n", "color": "green", "bold": True},
-                                         {"text": "右クリック\n", "color": "white"},
-                                         {"text": "ロビーにいる全員で開始", "color": "gray"}],
+                                         {"text": "右クリック", "color": "gray"}],
                      ["mini", "mini.dr", "mini.dr.startlbl"], scale=1.3, bg=0xC0003010),
         interaction(A(24.3, 1, 7.5), ["mini", "mini.dr", "mini.dr.start"], 1.6, 3),
         text_display(A(13.5, 2.4, 1.5), ["", {"text": "◀ もどる\n", "color": "yellow", "bold": True},
@@ -275,13 +270,13 @@ def build(dp: Datapack):
 
     # ---------------------------------------------------- 開始
     dp.fn("dr/start", [
-        f"execute unless score #dr.st {O} matches 0 run " + tellraw("@s", {"text": "いまゲーム中です。終わるまで待ってね。",
+        f"execute unless score #dr.st {O} matches 0 run " + tellraw("@s", {"text": "プレイ中です",
                                                                          "color": "red"}),
         f"execute if score #dr.st {O} matches 0 run function mini:dr/begin",
     ])
     slots = [7.5, 19.5, 10.5, 16.5, 4.5, 22.5, 13.5, 2.5, 24.5]
     begin = [
-        f"tag {IN}[gamemode=!spectator] add mini.dr.p",
+        "tag @s add mini.dr.p",
         f"tag {PLAYERS} add mini.dr.alive",
         f"tag {PLAYERS} add mini.playing",
         f"tag {PLAYERS} remove mini.dr.placed",
@@ -302,8 +297,6 @@ def build(dp: Datapack):
         f'bossbar set mini:dr name ["",{{"text":"残り ","color":"white"}},{{"text":"{TIME_LIMIT // 20}","color":"yellow","bold":true}},{{"text":" 秒","color":"white"}}]',
         f"bossbar set mini:dr players {IN}",
         f"title {IN} times 0 22 4",
-        msg(IN, {"text": "だるまさんがころんだ スタート！ 参加: ", "color": "white"},
-            {"selector": PLAYERS, "color": "yellow"}),
     ]
     dp.fn("dr/begin", begin)
 
@@ -317,7 +310,7 @@ def build(dp: Datapack):
     for t, key, sound, pitch in ((0, "3", "minecraft:block.note_block.hat", 0.8), (20, "2", "minecraft:block.note_block.hat", 0.9),
                                  (40, "1", "minecraft:block.note_block.hat", 1.0)):
         cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "title", {"text": G[key], "font": "mini:hud"}))
-        cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "subtitle", {"text": "鬼にタッチしろ！",
+        cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "subtitle", {"text": "鬼にタッチ！",
                                                                                          "color": "white"}))
         cd.append(f"execute if score #dr.t {O} matches {t} run " + snd(IN, "mini:don", 1, 1.2))
         cd.append(f"execute if score #dr.t {O} matches {t} run " + snd(IN, sound, 1, pitch))
@@ -439,7 +432,7 @@ def build(dp: Datapack):
         oni_pose(FACE, 0, cmd=7102, glow=True),
         snd(IN, "mini:ka", 1, 1),
         title(IN, "title", {"text": G["EYE"], "font": "mini:hud"}),
-        title(IN, "subtitle", {"text": "動くな…！", "color": "red", "bold": True}),
+        title(IN, "subtitle", {"text": "動くな！", "color": "red", "bold": True}),
     ])
     chk = []
     for ax, path, scale in (("x", "Pos[0]", 1000), ("y", "Pos[1]", 1000), ("z", "Pos[2]", 1000),
@@ -481,8 +474,7 @@ def build(dp: Datapack):
         snd(IN, "mini:caught", 1, 1),
         "title @s times 0 40 10",
         title("@s", "title", {"text": G["OUT"], "font": "mini:hud"}),
-        title("@s", "subtitle", {"text": "動いたのを見られた！", "color": "red"}),
-        msg(IN, {"selector": "@s", "color": "yellow"}, {"text": " アウト！", "color": "red", "bold": True}),
+        title("@s", "subtitle", {"text": "動いた！", "color": "red"}),
         f"tp @s {A(13.5, 1, 6.5)} 0 0",
     ])
     dp.fn("dr/hit", [
@@ -511,25 +503,18 @@ def build(dp: Datapack):
         # 演出
         oni_pose(FACE, 14, cmd=7101, glow=False, tilt=55, ty=2.2),
         "title @a[tag=mini.in_dr] times 0 60 15",
-        title("@s", "title", {"text": G["CLEAR"], "font": "mini:hud"}),
-        f"execute if score #dr.c {O} matches 10.. run " + title("@s", "subtitle", ["", {"text": "タイム ", "color": "white"},
+        title(IN, "title", {"text": G["CLEAR"], "font": "mini:hud"}),
+        f"execute if score #dr.c {O} matches 10.. run " + title(IN, "subtitle", ["", {"text": "タイム ", "color": "white"},
             {"score": {"name": "#dr.s", "objective": O}, "color": "yellow", "bold": True},
             {"text": ".", "color": "yellow", "bold": True},
             {"score": {"name": "#dr.c", "objective": O}, "color": "yellow", "bold": True},
             {"text": " 秒", "color": "white"}]),
-        f"execute if score #dr.c {O} matches ..9 run " + title("@s", "subtitle", ["", {"text": "タイム ", "color": "white"},
+        f"execute if score #dr.c {O} matches ..9 run " + title(IN, "subtitle", ["", {"text": "タイム ", "color": "white"},
             {"score": {"name": "#dr.s", "objective": O}, "color": "yellow", "bold": True},
             {"text": ".0", "color": "yellow", "bold": True},
             {"score": {"name": "#dr.c", "objective": O}, "color": "yellow", "bold": True},
             {"text": " 秒", "color": "white"}]),
-        title(f"{IN}[tag=!mini.dr.winner]", "title", {"text": G["FAILED"], "font": "mini:hud"}),
-        title(f"{IN}[tag=!mini.dr.winner]", "subtitle", ["", {"selector": "@a[tag=mini.dr.winner]", "color": "yellow"},
-                                                         {"text": " が鬼にタッチ！", "color": "white"}]),
-        msg(IN, {"selector": "@s", "color": "yellow", "bold": True}, {"text": " が鬼にタッチ！ タイム ", "color": "white"},
-            {"score": {"name": "#dr.s", "objective": O}, "color": "aqua"}, {"text": "秒", "color": "white"},
-            {"text": "（", "color": "gray"}, {"score": {"name": "#dr.time", "objective": O}, "color": "gray"},
-            {"text": "tick）", "color": "gray"}),
-        f"execute if score #dr.pb {O} matches 1 run " + msg(IN, {"text": "★ 自己ベスト更新！", "color": "gold", "bold": True}),
+        f"execute if score #dr.pb {O} matches 1 run " + msg(IN, {"text": "★ ベスト更新", "color": "gold", "bold": True}),
         snd(IN, "minecraft:ui.toast.challenge_complete", 1, 1),
         snd(IN, "mini:don_big", 1, 0.7),
         f"particle minecraft:totem_of_undying {A(13.5, 5, 72.5)} 2 3 2 0.6 300 force {IN}",
@@ -543,7 +528,7 @@ def build(dp: Datapack):
         f"scoreboard players set #dr.t {O} 0",
         "title @a[tag=mini.in_dr] times 0 60 15",
         title(IN, "title", {"text": G["FAILED"], "font": "mini:hud"}),
-        title(IN, "subtitle", {"text": "全員アウト…", "color": "red"}),
+        title(IN, "subtitle", {"text": "見つかった", "color": "red"}),
         snd(IN, "minecraft:entity.witch.celebrate", 1, 0.8),
         oni_pose(FACE, 4, cmd=7102, glow=True),
         'bossbar set mini:dr name {"text":"FAILED","color":"red","bold":true}',
@@ -553,7 +538,7 @@ def build(dp: Datapack):
         f"scoreboard players set #dr.t {O} 0",
         "title @a[tag=mini.in_dr] times 0 60 15",
         title(IN, "title", {"text": G["TIMEUP"], "font": "mini:hud"}),
-        title(IN, "subtitle", {"text": "時間切れ…鬼の勝ち！", "color": "red"}),
+        title(IN, "subtitle", {"text": "時間切れ", "color": "red"}),
         snd(IN, "minecraft:entity.witch.celebrate", 1, 0.8),
         snd(IN, "minecraft:block.bell.use", 1, 0.6),
         oni_pose(FACE, 4, cmd=7102, glow=True),
@@ -561,14 +546,12 @@ def build(dp: Datapack):
     ])
     dp.fn("dr/st_result", [
         f"scoreboard players add #dr.t {O} 1",
-        f"execute if score #dr.t {O} matches 20 run " + msg(IN, {"text": "もう一度遊ぶ時はスタートパネルを右クリック！", "color": "gray"}),
         f"execute if score #dr.t {O} matches 100.. run function mini:dr/stop",
     ])
     dp.fn("dr/leave", [
         "tag @s remove mini.dr.alive",
         "tag @s remove mini.dr.p",
         "tag @s remove mini.playing",
-        msg(IN, {"selector": "@s", "color": "gray"}, {"text": " が抜けました。", "color": "gray"}),
     ])
     dp.fn("dr/stop", [
         f"scoreboard players set #dr.st {O} 0",
@@ -589,5 +572,5 @@ def build(dp: Datapack):
         f"execute as {ONI} store result score #dr.yaw {O} run data get entity @s Rotation[0]",
         f"execute if score #dr.yaw {O} matches 0 as {ONI} run data merge entity @s {{Rotation:[180f,0f]}}",
         f"execute unless score #dr.yaw {O} matches 0 as {ONI} run data merge entity @s {{Rotation:[0f,0f]}}",
-        tellraw("@s", {"text": "鬼の向きを反転しました。", "color": "yellow"}),
+        tellraw("@s", {"text": "鬼の向きを反転", "color": "yellow"}),
     ])

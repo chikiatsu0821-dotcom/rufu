@@ -23,5 +23,5 @@ scoreboard players set #20 mini 20
 scoreboard players set #100 mini 100
 function mini:dr/load
 function mini:ic/load
-tellraw @a ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"読み込みました。","color":"white"},{"text":"[メニューを開く]","color":"aqua","underlined":true,"clickEvent":{"action":"run_command","value":"/trigger mini.go set 1"}}]
-execute unless score #built mini matches 1 run tellraw @a ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"まだ部屋が建っていません。OPの人が ","color":"yellow"},{"text":"/function mini:setup","color":"aqua","underlined":true,"clickEvent":{"action":"suggest_command","value":"/function mini:setup"}},{"text":" を実行してください。","color":"yellow"}]
+tellraw @a ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"読み込み完了 ","color":"white"},{"text":"[メニュー]","color":"aqua","underlined":true,"clickEvent":{"action":"run_command","value":"/trigger mini.go set 1"}}]
+execute unless score #built mini matches 1 run tellraw @a ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"部屋が未建築 → ","color":"yellow"},{"text":"/function mini:setup","color":"aqua","underlined":true,"clickEvent":{"action":"suggest_command","value":"/function mini:setup"}}]

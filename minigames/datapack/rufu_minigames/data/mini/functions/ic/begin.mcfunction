@@ -1,4 +1,4 @@
-tag @a[tag=mini.in_ic,gamemode=!spectator] add mini.ic.p
+tag @s add mini.ic.p
 tag @a[tag=mini.ic.p] add mini.ic.alive
 tag @a[tag=mini.ic.p] add mini.playing
 scoreboard players set #ic.st mini 1
@@ -16,4 +16,3 @@ bossbar set mini:ic max 60
 bossbar set mini:ic value 60
 bossbar set mini:ic players @a[tag=mini.in_ic]
 title @a[tag=mini.in_ic] times 0 22 4
-tellraw @a[tag=mini.in_ic] ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"色床サバイバル スタート！ 参加: ","color":"white"},{"selector":"@a[tag=mini.ic.p]","color":"yellow"}]

@@ -6,5 +6,5 @@ bossbar add mini:build "建築中"
 bossbar set mini:build color yellow
 bossbar set mini:build max 16
 bossbar set mini:build players @a
-tellraw @a ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"部屋を建てています…（数秒かかります）","color":"yellow"}]
+tellraw @a ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"建築中…","color":"yellow"}]
 schedule function mini:build/step 10t

@@ -124,21 +124,15 @@ def screen(comp):
 
 
 def build(dp: Datapack):
-    rules = ["", {"text": "色床サバイバル\n", "color": "aqua", "bold": True},
-             {"text": "画面に出た", "color": "white"}, {"text": "色の床", "color": "yellow", "bold": True},
-             {"text": "に乗れ！\nそれ以外の床は消える。\n\n", "color": "white"},
-             {"text": "ラウンドごとに時間が短くなる\n", "color": "white"},
-             {"text": "3秒 → 2.5秒 → 2秒 → 1.5秒 → 1秒\n\n", "color": "gray"},
-             {"text": "⚠ ラウンド4・5は逆ルール！\n", "color": "red", "bold": True},
-             {"text": "表示された色", "color": "white"}, {"text": "以外", "color": "red", "bold": True},
-             {"text": "に乗れ\n\n", "color": "white"},
-             {"text": "5ラウンド生き残ればクリア！", "color": "gold", "bold": True}]
+    rules = ["", {"text": "色床サバイバル\n\n", "color": "aqua", "bold": True},
+             {"text": "出た色の床に乗れ\n", "color": "white"},
+             {"text": "R4・5は逆：その色以外\n", "color": "red"},
+             {"text": "5ラウンド耐えたらクリア", "color": "yellow", "bold": True}]
     spawn = [
         "kill @e[tag=mini.ic]",
         text_display(A(8.5, 19.6, 44.5), rules, ["mini", "mini.ic"], scale=0.9, line_width=230),
         text_display(A(38.5, 19.4, 44.5), ["", {"text": "▶ スタート\n", "color": "green", "bold": True},
-                                           {"text": "右クリック\n", "color": "white"},
-                                           {"text": "観客席にいる全員で開始", "color": "gray"}],
+                                           {"text": "右クリック", "color": "gray"}],
                      ["mini", "mini.ic"], scale=1.3, bg=0xC0003010),
         interaction(A(38.5, 18, 44.5), ["mini", "mini.ic", "mini.ic.start"], 1.6, 3),
         text_display(A(23.5, 19.4, 51.4), ["", {"text": "◀ もどる\n", "color": "yellow", "bold": True},
@@ -209,12 +203,11 @@ def build(dp: Datapack):
                 ["", {"text": "✖ ", "color": "red", "bold": True}, {"text": name, "color": hexc, "bold": True},
                  {"text": " 以外", "color": "red", "bold": True}]),
             f"execute if score #ic.rev {O} matches 0 run " + title(IN, "title", ["", tile, {"text": " " + name, "color": hexc, "bold": True}]),
-            f"execute if score #ic.rev {O} matches 0 run " + title(IN, "subtitle", {"text": "の床に乗れ！", "color": "white", "bold": True}),
+            f"execute if score #ic.rev {O} matches 0 run " + title(IN, "subtitle", {"text": "に乗れ", "color": "white", "bold": True}),
             f"execute if score #ic.rev {O} matches 1 run " + title(IN, "title", ["", {"text": "✖ ", "color": "red", "bold": True}, tile,
                                                                                {"text": " " + name, "color": hexc, "bold": True}]),
-            f"execute if score #ic.rev {O} matches 1 run " + title(IN, "subtitle", ["", {"text": "この色 ", "color": "white"},
-                                                                                  {"text": "以外", "color": "red", "bold": True},
-                                                                                  {"text": " に乗れ！", "color": "white"}]),
+            f"execute if score #ic.rev {O} matches 1 run " + title(IN, "subtitle", ["", {"text": "以外", "color": "red", "bold": True},
+                                                                                  {"text": "に乗れ", "color": "white", "bold": True}]),
         ]
         dp.fn(f"ic/col/c{n}", cmds)
     dp.fn("ic/col/show", [f"execute if score #ic.tgt {O} matches {n} run function mini:ic/col/c{n}" for n in range(16)])
@@ -257,12 +250,12 @@ def build(dp: Datapack):
 
     # ---------------------------------------------------- 開始
     dp.fn("ic/start", [
-        f"execute unless score #ic.st {O} matches 0 run " + tellraw("@s", {"text": "いまゲーム中です。終わるまで待ってね。",
+        f"execute unless score #ic.st {O} matches 0 run " + tellraw("@s", {"text": "プレイ中です",
                                                                          "color": "red"}),
         f"execute if score #ic.st {O} matches 0 run function mini:ic/begin",
     ])
     dp.fn("ic/begin", [
-        f"tag {IN}[gamemode=!spectator] add mini.ic.p",
+        "tag @s add mini.ic.p",
         f"tag {PLAYERS} add mini.ic.alive",
         f"tag {PLAYERS} add mini.playing",
         f"scoreboard players set #ic.st {O} 1",
@@ -280,7 +273,6 @@ def build(dp: Datapack):
         "bossbar set mini:ic value 60",
         f"bossbar set mini:ic players {IN}",
         f"title {IN} times 0 22 4",
-        msg(IN, {"text": "色床サバイバル スタート！ 参加: ", "color": "white"}, {"selector": PLAYERS, "color": "yellow"}),
     ])
 
     dp.fn("ic/tick", [
@@ -291,7 +283,7 @@ def build(dp: Datapack):
     cd = []
     for t, key in ((0, "3"), (20, "2"), (40, "1")):
         cd += [f"execute if score #ic.t {O} matches {t} run " + title(IN, "title", {"text": G[key], "font": "mini:hud"}),
-               f"execute if score #ic.t {O} matches {t} run " + title(IN, "subtitle", {"text": "指定された色に乗れ！", "color": "white"}),
+               f"execute if score #ic.t {O} matches {t} run " + title(IN, "subtitle", {"text": "出た色に乗れ", "color": "white"}),
                f"execute if score #ic.t {O} matches {t} run " + snd(IN, "minecraft:block.note_block.bit", 1, 1),
                f"execute if score #ic.t {O} matches {t} run " + snd(IN, "mini:tick", 1, 1)]
     cd += [
@@ -329,14 +321,13 @@ def build(dp: Datapack):
         if r in REVERSE:
             pb.append(rr + f"scoreboard players set #ic.rev {O} 1")
         pb.append(rr + f"function mini:ic/paint_r{r}")
-        sub = {"text": f"制限時間 {MOVE[r - 1] / 20:g} 秒", "color": "white"}
+        sub = {"text": f"{MOVE[r - 1] / 20:g}秒", "color": "white"}
         if r == 4:
-            sub = ["", {"text": "ここから ", "color": "white"}, {"text": "逆ルール！", "color": "red", "bold": True},
-                   {"text": " 表示された色 ", "color": "white"}, {"text": "以外", "color": "red", "bold": True},
-                   {"text": " に乗れ", "color": "white"}]
+            sub = ["", {"text": "逆ルール ", "color": "red", "bold": True},
+                   {"text": "その色以外に乗れ", "color": "white"}]
         elif r == 5:
-            sub = ["", {"text": "ラストラウンド！ 逆ルール・", "color": "red", "bold": True},
-                   {"text": f"{MOVE[r - 1] / 20:g} 秒", "color": "white"}]
+            sub = ["", {"text": "ラスト・逆ルール ", "color": "red", "bold": True},
+                   {"text": f"{MOVE[r - 1] / 20:g}秒", "color": "white"}]
         pb.append(rr + title(IN, "title", ["", {"text": "ROUND ", "color": "gold", "bold": True},
                                           {"text": f"{r}", "color": "yellow", "bold": True},
                                           {"text": f" / {ROUNDS}", "color": "gray"}]))
@@ -414,20 +405,15 @@ def build(dp: Datapack):
         snd(IN, "mini:caught", 0.6, 1.3),
         "title @s times 0 40 10",
         title("@s", "title", {"text": G["OUT"], "font": "mini:hud"}),
-        title("@s", "subtitle", {"text": "床が消えた！", "color": "red"}),
-        msg(IN, {"selector": "@s", "color": "yellow"}, {"text": " 落下！", "color": "red", "bold": True}),
+        title("@s", "subtitle", {"text": "落ちた", "color": "red"}),
         ROOM.tp_arrival(),
     ])
     dp.fn("ic/win", [
         f"scoreboard players set #ic.st {O} 3",
         f"scoreboard players set #ic.t {O} 0",
         f"title {IN} times 0 60 15",
-        title(ALIVE, "title", {"text": G["CLEAR"], "font": "mini:hud"}),
-        title(ALIVE, "subtitle", {"text": "5ラウンド生き残った！", "color": "yellow", "bold": True}),
-        title(f"{IN}[tag=!mini.ic.alive]", "title", {"text": G["FAILED"], "font": "mini:hud"}),
-        title(f"{IN}[tag=!mini.ic.alive]", "subtitle", ["", {"selector": ALIVE, "color": "yellow"},
-                                                        {"text": " がクリア！", "color": "white"}]),
-        msg(IN, {"text": "クリア: ", "color": "gold", "bold": True}, {"selector": ALIVE, "color": "yellow"}),
+        title(IN, "title", {"text": G["CLEAR"], "font": "mini:hud"}),
+        title(IN, "subtitle", {"text": "5ラウンド突破", "color": "yellow", "bold": True}),
         snd(IN, "minecraft:ui.toast.challenge_complete", 1, 1),
         f"execute as {SCREENS} run " + screen({"text": "CLEAR!", "color": "gold", "bold": True}),
         f"particle minecraft:totem_of_undying {A(23.5, FL + 4, 20.5)} 6 2 6 0.5 400 force {IN}",
@@ -441,9 +427,9 @@ def build(dp: Datapack):
         f"scoreboard players set #ic.t {O} 0",
         f"title {IN} times 0 60 15",
         title(IN, "title", {"text": G["FAILED"], "font": "mini:hud"}),
-        title(IN, "subtitle", ["", {"text": "全員落ちた… ラウンド ", "color": "red"},
+        title(IN, "subtitle", ["", {"text": "ラウンド ", "color": "red"},
                                {"score": {"name": "#ic.r", "objective": O}, "color": "yellow"},
-                               {"text": " で終了", "color": "red"}]),
+                               {"text": " で落下", "color": "red"}]),
         snd(IN, "minecraft:entity.wither.death", 0.5, 1.4),
         f"execute as {SCREENS} run " + screen({"text": "GAME OVER", "color": "red", "bold": True}),
         "bossbar set mini:ic color red",
@@ -451,14 +437,12 @@ def build(dp: Datapack):
     ])
     dp.fn("ic/st_result", [
         f"scoreboard players add #ic.t {O} 1",
-        f"execute if score #ic.t {O} matches 20 run " + msg(IN, {"text": "もう一度遊ぶ時はスタートパネルを右クリック！", "color": "gray"}),
         f"execute if score #ic.t {O} matches 100.. run function mini:ic/stop",
     ])
     dp.fn("ic/leave", [
         "tag @s remove mini.ic.alive",
         "tag @s remove mini.ic.p",
         "tag @s remove mini.playing",
-        msg(IN, {"selector": "@s", "color": "gray"}, {"text": " が抜けました。", "color": "gray"}),
     ])
     dp.fn("ic/stop", [
         f"scoreboard players set #ic.st {O} 0",

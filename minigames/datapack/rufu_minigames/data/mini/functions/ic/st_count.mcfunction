@@ -1,13 +1,13 @@
 execute if score #ic.t mini matches 0 run title @a[tag=mini.in_ic] title {"text":"","font":"mini:hud"}
-execute if score #ic.t mini matches 0 run title @a[tag=mini.in_ic] subtitle {"text":"指定された色に乗れ！","color":"white"}
+execute if score #ic.t mini matches 0 run title @a[tag=mini.in_ic] subtitle {"text":"出た色に乗れ","color":"white"}
 execute if score #ic.t mini matches 0 run execute as @a[tag=mini.in_ic] at @s run playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 1
 execute if score #ic.t mini matches 0 run execute as @a[tag=mini.in_ic] at @s run playsound mini:tick master @s ~ ~ ~ 1 1
 execute if score #ic.t mini matches 20 run title @a[tag=mini.in_ic] title {"text":"","font":"mini:hud"}
-execute if score #ic.t mini matches 20 run title @a[tag=mini.in_ic] subtitle {"text":"指定された色に乗れ！","color":"white"}
+execute if score #ic.t mini matches 20 run title @a[tag=mini.in_ic] subtitle {"text":"出た色に乗れ","color":"white"}
 execute if score #ic.t mini matches 20 run execute as @a[tag=mini.in_ic] at @s run playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 1
 execute if score #ic.t mini matches 20 run execute as @a[tag=mini.in_ic] at @s run playsound mini:tick master @s ~ ~ ~ 1 1
 execute if score #ic.t mini matches 40 run title @a[tag=mini.in_ic] title {"text":"","font":"mini:hud"}
-execute if score #ic.t mini matches 40 run title @a[tag=mini.in_ic] subtitle {"text":"指定された色に乗れ！","color":"white"}
+execute if score #ic.t mini matches 40 run title @a[tag=mini.in_ic] subtitle {"text":"出た色に乗れ","color":"white"}
 execute if score #ic.t mini matches 40 run execute as @a[tag=mini.in_ic] at @s run playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 1
 execute if score #ic.t mini matches 40 run execute as @a[tag=mini.in_ic] at @s run playsound mini:tick master @s ~ ~ ~ 1 1
 execute if score #ic.t mini matches 60 run title @a[tag=mini.in_ic] title {"text":"","font":"mini:hud"}

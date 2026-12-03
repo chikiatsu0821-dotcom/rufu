@@ -82,14 +82,14 @@ def build_common(dp: Datapack, rooms, build_parts):
         load.append(f"scoreboard players set #{c} {o} {c}")
     for r in rooms:
         load.append(f"function {NS}:{r.key}/load")
-    load.append(msg("@a", {"text": "読み込みました。", "color": "white"},
-                    {"text": "[メニューを開く]", "color": "aqua", "underlined": True,
+    load.append(msg("@a", {"text": "読み込み完了 ", "color": "white"},
+                    {"text": "[メニュー]", "color": "aqua", "underlined": True,
                      "clickEvent": {"action": "run_command", "value": "/trigger mini.go set 1"}}))
     load.append(f"execute unless score #built {o} matches 1 run " + tellraw("@a", [
-        "", *PREFIX, {"text": "まだ部屋が建っていません。OPの人が ", "color": "yellow"},
+        "", *PREFIX, {"text": "部屋が未建築 → ", "color": "yellow"},
         {"text": "/function mini:setup", "color": "aqua", "underlined": True,
          "clickEvent": {"action": "suggest_command", "value": "/function mini:setup"}},
-        {"text": " を実行してください。", "color": "yellow"}]))
+        ]))
     dp.fn("load", load)
 
     # ------------------------------------------------ tick
@@ -123,7 +123,7 @@ def build_common(dp: Datapack, rooms, build_parts):
         f"execute if score @s mini.go matches 1 run function mini:menu",
         f"execute if score @s mini.go matches 2 run function mini:tp/daruma",
         f"execute if score @s mini.go matches 3 run function mini:tp/iro",
-        f"execute if score @s mini.go matches 4 run " + msg("@s", {"text": "「犬から逃げろ」は準備中です。",
+        f"execute if score @s mini.go matches 4 run " + msg("@s", {"text": "犬から逃げろ：準備中",
                                                                    "color": "yellow"}),
         f"execute if score @s mini.go matches 9 run function mini:tp/back",
         "scoreboard players set @s mini.go 0",
@@ -137,14 +137,14 @@ def build_common(dp: Datapack, rooms, build_parts):
     dp.fn("menu", [
         tellraw("@s", {"text": "\n━━━━━━━━━━━━━━━━━━━━━━", "color": "gold"}),
         tellraw("@s", ["", {"text": " るふのミニゲーム ", "color": "gold", "bold": True},
-                       {"text": "（クリックで移動）", "color": "gray"}]),
+                       {"text": "クリックで移動", "color": "gray"}]),
         tellraw("@s", ["", btn("① 犬から逃げろ", "gray", 4, "準備中"),
                        {"text": "準備中", "color": "dark_gray"}]),
         tellraw("@s", ["", btn("② だるまさんがころんだ", "red", 2, "和風の大広間へテレポート"),
-                       {"text": "45秒以内に鬼にタッチ", "color": "gray"}]),
+                       {"text": "鬼にタッチ", "color": "gray"}]),
         tellraw("@s", ["", btn("③ 色床サバイバル", "aqua", 3, "色床アリーナへテレポート"),
-                       {"text": "5ラウンド生き残れ", "color": "gray"}]),
-        tellraw("@s", ["", btn("◀ もとの場所にもどる", "yellow", 9, "テレポートする前の場所へ")]),
+                       {"text": "5ラウンド耐えろ", "color": "gray"}]),
+        tellraw("@s", ["", btn("◀ もどる", "yellow", 9, "元の場所へ")]),
         tellraw("@s", {"text": "━━━━━━━━━━━━━━━━━━━━━━", "color": "gold"}),
     ])
 
@@ -170,7 +170,7 @@ def build_common(dp: Datapack, rooms, build_parts):
     for r in rooms:
         name = {"dr": "daruma", "ic": "iro"}[r.key]
         dp.fn(f"tp/{name}", [
-            f"execute if entity @s[tag=mini.playing] run " + msg("@s", {"text": "ゲーム中は移動できません。",
+            f"execute if entity @s[tag=mini.playing] run " + msg("@s", {"text": "プレイ中は移動不可",
                                                                         "color": "red"}),
             f"execute unless entity @s[tag=mini.playing] run function mini:tp/{name}_go",
         ])
@@ -186,7 +186,7 @@ def build_common(dp: Datapack, rooms, build_parts):
             "tag @s add mini.in_any",
             "title @s times 5 40 10",
             f"title @s title " + jtext({"text": r.label, "color": "gold", "bold": True}),
-            f"title @s subtitle " + jtext({"text": "スタートパネルを右クリックで開始", "color": "white"}),
+            f"title @s subtitle " + jtext({"text": "スタートを右クリック", "color": "white"}),
             snd("@s", "minecraft:entity.enderman.teleport", 0.7, 1.2),
         ])
 
@@ -199,9 +199,8 @@ def build_common(dp: Datapack, rooms, build_parts):
         "execute unless entity @e[type=marker,tag=mini.ret.sel] if entity @e[type=marker,tag=mini.home] "
         "run function mini:sys/back_home",
         "execute unless entity @e[type=marker,tag=mini.ret.sel] unless entity @e[type=marker,tag=mini.home] run "
-        + msg("@s", {"text": "もどり先が見つかりません。OPの人が戻したい場所で ", "color": "yellow"},
-              {"text": "/function mini:admin/set_return", "color": "aqua"},
-              {"text": " を実行してください。", "color": "yellow"}),
+        + msg("@s", {"text": "戻り先なし → ", "color": "yellow"},
+              {"text": "/function mini:admin/set_return", "color": "aqua"}),
         "tag @e[type=marker,tag=mini.ret.sel] remove mini.ret.sel",
     ])
     dp.fn("sys/back_marker", [
@@ -233,7 +232,7 @@ def build_common(dp: Datapack, rooms, build_parts):
         'summon marker ~ ~ ~ {Tags:["mini.home"]}',
         "execute as @e[type=marker,tag=mini.home] at @s run forceload add ~ ~",
         "execute if entity @s run data modify entity @e[type=marker,tag=mini.home,limit=1] Rotation set from entity @s Rotation",
-        msg("@s", {"text": "ここを「もどる」の予備の行き先にしました。", "color": "green"}),
+        msg("@s", {"text": "ここを戻り先に設定", "color": "green"}),
     ])
 
     # 建築：forceload → 読み込み待ち → 1tick に1パートずつ
@@ -250,7 +249,7 @@ def build_common(dp: Datapack, rooms, build_parts):
         "bossbar set mini:build color yellow",
         f"bossbar set mini:build max {len(build_parts)}",
         "bossbar set mini:build players @a",
-        msg("@a", {"text": "部屋を建てています…（数秒かかります）", "color": "yellow"}),
+        msg("@a", {"text": "建築中…", "color": "yellow"}),
         "schedule function mini:build/step 10t",
     ])
     checks = []
@@ -265,7 +264,7 @@ def build_common(dp: Datapack, rooms, build_parts):
         f"execute if score #b.step {o} matches ..{len(build_parts) - 1} if score #b.wait {o} matches ..400 "
         f"run schedule function mini:build/step 1t",
         f"execute if score #b.wait {o} matches 401.. run "
-        + msg("@a", {"text": "読み込みが終わらず建築できませんでした。もう一度 /function mini:setup を試してください。",
+        + msg("@a", {"text": "建築失敗。もう一度 /function mini:setup",
                      "color": "red"}),
         f"execute if score #b.wait {o} matches 401.. run bossbar remove mini:build",
     ])
@@ -284,10 +283,10 @@ def build_common(dp: Datapack, rooms, build_parts):
     dp.fn("build/finish", [
         "bossbar remove mini:build",
         f"scoreboard players set #built {o} 1",
-        msg("@a", {"text": "完成しました！ ", "color": "green", "bold": True},
+        msg("@a", {"text": "完成 ", "color": "green", "bold": True},
             {"text": "[メニュー]", "color": "aqua", "underlined": True,
              "clickEvent": {"action": "run_command", "value": "/trigger mini.go set 1"}}),
-        msg("@a", {"text": "※ リソースパック「rufu_minigames_rp」を入れると鬼の3Dモデル・大きな文字・効果音が出ます。",
+        msg("@a", {"text": "※ リソースパック rufu_minigames_rp を有効に",
                    "color": "gray"}),
         snd("@a", "minecraft:ui.toast.challenge_complete", 0.8, 1.0),
     ])

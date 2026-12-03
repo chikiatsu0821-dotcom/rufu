@@ -1,13 +1,13 @@
 execute if score #dr.t mini matches 0 run title @a[tag=mini.in_dr] title {"text":"","font":"mini:hud"}
-execute if score #dr.t mini matches 0 run title @a[tag=mini.in_dr] subtitle {"text":"鬼にタッチしろ！","color":"white"}
+execute if score #dr.t mini matches 0 run title @a[tag=mini.in_dr] subtitle {"text":"鬼にタッチ！","color":"white"}
 execute if score #dr.t mini matches 0 run execute as @a[tag=mini.in_dr] at @s run playsound mini:don master @s ~ ~ ~ 1 1.2
 execute if score #dr.t mini matches 0 run execute as @a[tag=mini.in_dr] at @s run playsound minecraft:block.note_block.hat master @s ~ ~ ~ 1 0.8
 execute if score #dr.t mini matches 20 run title @a[tag=mini.in_dr] title {"text":"","font":"mini:hud"}
-execute if score #dr.t mini matches 20 run title @a[tag=mini.in_dr] subtitle {"text":"鬼にタッチしろ！","color":"white"}
+execute if score #dr.t mini matches 20 run title @a[tag=mini.in_dr] subtitle {"text":"鬼にタッチ！","color":"white"}
 execute if score #dr.t mini matches 20 run execute as @a[tag=mini.in_dr] at @s run playsound mini:don master @s ~ ~ ~ 1 1.2
 execute if score #dr.t mini matches 20 run execute as @a[tag=mini.in_dr] at @s run playsound minecraft:block.note_block.hat master @s ~ ~ ~ 1 0.9
 execute if score #dr.t mini matches 40 run title @a[tag=mini.in_dr] title {"text":"","font":"mini:hud"}
-execute if score #dr.t mini matches 40 run title @a[tag=mini.in_dr] subtitle {"text":"鬼にタッチしろ！","color":"white"}
+execute if score #dr.t mini matches 40 run title @a[tag=mini.in_dr] subtitle {"text":"鬼にタッチ！","color":"white"}
 execute if score #dr.t mini matches 40 run execute as @a[tag=mini.in_dr] at @s run playsound mini:don master @s ~ ~ ~ 1 1.2
 execute if score #dr.t mini matches 40 run execute as @a[tag=mini.in_dr] at @s run playsound minecraft:block.note_block.hat master @s ~ ~ ~ 1 1.0
 execute if score #dr.t mini matches 60 run title @a[tag=mini.in_dr] title {"text":"","font":"mini:hud"}

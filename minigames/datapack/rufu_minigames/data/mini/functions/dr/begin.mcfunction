@@ -1,4 +1,4 @@
-tag @a[tag=mini.in_dr,gamemode=!spectator] add mini.dr.p
+tag @s add mini.dr.p
 tag @a[tag=mini.dr.p] add mini.dr.alive
 tag @a[tag=mini.dr.p] add mini.playing
 tag @a[tag=mini.dr.p] remove mini.dr.placed
@@ -32,4 +32,3 @@ bossbar set mini:dr value 900
 bossbar set mini:dr name ["",{"text":"残り ","color":"white"},{"text":"45","color":"yellow","bold":true},{"text":" 秒","color":"white"}]
 bossbar set mini:dr players @a[tag=mini.in_dr]
 title @a[tag=mini.in_dr] times 0 22 4
-tellraw @a[tag=mini.in_dr] ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"だるまさんがころんだ スタート！ 参加: ","color":"white"},{"selector":"@a[tag=mini.dr.p]","color":"yellow"}]
