@@ -1,250 +1,250 @@
-fill 20004 206 20000 20005 208 20000 white_concrete
-fill 20007 206 20000 20008 208 20000 white_concrete
-fill 20009 206 20000 20009 208 20000 stripped_spruce_log[axis=y]
-fill 20010 206 20000 20011 208 20000 white_concrete
-fill 20013 206 20000 20014 208 20000 white_concrete
-fill 20015 206 20000 20015 208 20000 stripped_spruce_log[axis=y]
-fill 20016 206 20000 20017 208 20000 white_concrete
-fill 20019 206 20000 20020 208 20000 white_concrete
-fill 20021 206 20000 20021 208 20000 stripped_spruce_log[axis=y]
-fill 20022 206 20000 20023 208 20000 white_concrete
-fill 20025 206 20000 20025 208 20000 white_concrete
-fill 20000 206 20001 20000 208 20002 white_concrete
-fill 20026 206 20001 20026 208 20002 white_concrete
-fill 20000 206 20003 20000 208 20003 stripped_spruce_log[axis=y]
-fill 20026 206 20003 20026 208 20003 stripped_spruce_log[axis=y]
-fill 20000 206 20004 20000 208 20005 white_concrete
-fill 20026 206 20004 20026 208 20005 white_concrete
-fill 20000 206 20007 20000 208 20008 white_concrete
-fill 20026 206 20007 20026 208 20008 white_concrete
-fill 20000 206 20009 20000 208 20009 stripped_spruce_log[axis=y]
-fill 20026 206 20009 20026 208 20009 stripped_spruce_log[axis=y]
-fill 20000 206 20010 20000 208 20011 white_concrete
-fill 20026 206 20010 20026 208 20011 white_concrete
-fill 20000 206 20013 20000 208 20014 white_concrete
-fill 20026 206 20013 20026 208 20014 white_concrete
-fill 20000 206 20015 20000 208 20015 stripped_spruce_log[axis=y]
-fill 20026 206 20015 20026 208 20015 stripped_spruce_log[axis=y]
-fill 20000 206 20016 20000 208 20017 white_concrete
-fill 20026 206 20016 20026 208 20017 white_concrete
-setblock 20004 206 20017 cherry_leaves[persistent=true]
-setblock 20022 206 20017 cherry_leaves[persistent=true]
-setblock 20002 206 20018 cherry_leaves[persistent=true]
-setblock 20006 206 20018 cherry_leaves[persistent=true]
-setblock 20020 206 20018 cherry_leaves[persistent=true]
-setblock 20024 206 20018 cherry_leaves[persistent=true]
-fill 20000 206 20019 20000 208 20020 white_concrete
-fill 20026 206 20019 20026 208 20020 white_concrete
-setblock 20001 206 20020 cherry_leaves[persistent=true]
-fill 20004 206 20020 20004 208 20020 cherry_leaves[persistent=true]
-setblock 20007 206 20020 cherry_leaves[persistent=true]
-setblock 20019 206 20020 cherry_leaves[persistent=true]
-fill 20022 206 20020 20022 208 20020 cherry_leaves[persistent=true]
-setblock 20025 206 20020 cherry_leaves[persistent=true]
-fill 20000 206 20021 20000 208 20021 stripped_spruce_log[axis=y]
-fill 20026 206 20021 20026 208 20021 stripped_spruce_log[axis=y]
-fill 20000 206 20022 20000 208 20023 white_concrete
-setblock 20002 206 20022 cherry_leaves[persistent=true]
-setblock 20006 206 20022 cherry_leaves[persistent=true]
-setblock 20020 206 20022 cherry_leaves[persistent=true]
-setblock 20024 206 20022 cherry_leaves[persistent=true]
-fill 20026 206 20022 20026 208 20023 white_concrete
-setblock 20004 206 20023 cherry_leaves[persistent=true]
-setblock 20022 206 20023 cherry_leaves[persistent=true]
-fill 20000 206 20025 20000 208 20026 white_concrete
-fill 20026 206 20025 20026 208 20026 white_concrete
-fill 20000 206 20027 20000 208 20027 stripped_spruce_log[axis=y]
-fill 20026 206 20027 20026 208 20027 stripped_spruce_log[axis=y]
-fill 20000 206 20028 20000 208 20029 white_concrete
-fill 20026 206 20028 20026 208 20029 white_concrete
-setblock 20004 206 20030 cherry_leaves[persistent=true]
-setblock 20022 206 20030 cherry_leaves[persistent=true]
-fill 20000 206 20031 20000 208 20032 white_concrete
-setblock 20002 206 20031 cherry_leaves[persistent=true]
-setblock 20006 206 20031 cherry_leaves[persistent=true]
-setblock 20020 206 20031 cherry_leaves[persistent=true]
-setblock 20024 206 20031 cherry_leaves[persistent=true]
-fill 20026 206 20031 20026 208 20032 white_concrete
-fill 20000 206 20033 20000 208 20033 stripped_spruce_log[axis=y]
-setblock 20001 206 20033 cherry_leaves[persistent=true]
-fill 20004 206 20033 20004 208 20033 cherry_leaves[persistent=true]
-setblock 20007 206 20033 cherry_leaves[persistent=true]
-setblock 20019 206 20033 cherry_leaves[persistent=true]
-fill 20022 206 20033 20022 208 20033 cherry_leaves[persistent=true]
-setblock 20025 206 20033 cherry_leaves[persistent=true]
-fill 20026 206 20033 20026 208 20033 stripped_spruce_log[axis=y]
-fill 20000 206 20034 20000 208 20035 white_concrete
-fill 20026 206 20034 20026 208 20035 white_concrete
-setblock 20002 206 20035 cherry_leaves[persistent=true]
-setblock 20006 206 20035 cherry_leaves[persistent=true]
-setblock 20020 206 20035 cherry_leaves[persistent=true]
-setblock 20024 206 20035 cherry_leaves[persistent=true]
-setblock 20004 206 20036 cherry_leaves[persistent=true]
-setblock 20022 206 20036 cherry_leaves[persistent=true]
-fill 20000 206 20037 20000 208 20038 white_concrete
-fill 20026 206 20037 20026 208 20038 white_concrete
-fill 20000 206 20039 20000 208 20039 stripped_spruce_log[axis=y]
-fill 20026 206 20039 20026 208 20039 stripped_spruce_log[axis=y]
-fill 20000 206 20040 20000 208 20041 white_concrete
-fill 20026 206 20040 20026 208 20041 white_concrete
-fill 20000 206 20043 20000 208 20044 white_concrete
-fill 20026 206 20043 20026 208 20044 white_concrete
-setblock 20004 206 20044 cherry_leaves[persistent=true]
-setblock 20022 206 20044 cherry_leaves[persistent=true]
-fill 20000 206 20045 20000 208 20045 stripped_spruce_log[axis=y]
-setblock 20002 206 20045 cherry_leaves[persistent=true]
-setblock 20006 206 20045 cherry_leaves[persistent=true]
-setblock 20020 206 20045 cherry_leaves[persistent=true]
-setblock 20024 206 20045 cherry_leaves[persistent=true]
-fill 20026 206 20045 20026 208 20045 stripped_spruce_log[axis=y]
-fill 20000 206 20046 20000 208 20047 white_concrete
-fill 20026 206 20046 20026 208 20047 white_concrete
-setblock 20001 206 20047 cherry_leaves[persistent=true]
-fill 20004 206 20047 20004 208 20047 cherry_leaves[persistent=true]
-setblock 20007 206 20047 cherry_leaves[persistent=true]
-setblock 20019 206 20047 cherry_leaves[persistent=true]
-fill 20022 206 20047 20022 208 20047 cherry_leaves[persistent=true]
-setblock 20025 206 20047 cherry_leaves[persistent=true]
-fill 20000 206 20049 20000 208 20050 white_concrete
-setblock 20002 206 20049 cherry_leaves[persistent=true]
-setblock 20006 206 20049 cherry_leaves[persistent=true]
-setblock 20020 206 20049 cherry_leaves[persistent=true]
-setblock 20024 206 20049 cherry_leaves[persistent=true]
-fill 20026 206 20049 20026 208 20050 white_concrete
-setblock 20004 206 20050 cherry_leaves[persistent=true]
-setblock 20022 206 20050 cherry_leaves[persistent=true]
-fill 20000 206 20051 20000 208 20051 stripped_spruce_log[axis=y]
-fill 20026 206 20051 20026 208 20051 stripped_spruce_log[axis=y]
-fill 20000 206 20052 20000 208 20053 white_concrete
-fill 20026 206 20052 20026 208 20053 white_concrete
-fill 20000 206 20055 20000 208 20056 white_concrete
-fill 20026 206 20055 20026 208 20056 white_concrete
-setblock 20004 206 20056 cherry_leaves[persistent=true]
-setblock 20022 206 20056 cherry_leaves[persistent=true]
-fill 20000 206 20057 20000 208 20057 stripped_spruce_log[axis=y]
-setblock 20002 206 20057 cherry_leaves[persistent=true]
-setblock 20006 206 20057 cherry_leaves[persistent=true]
-setblock 20020 206 20057 cherry_leaves[persistent=true]
-setblock 20024 206 20057 cherry_leaves[persistent=true]
-fill 20026 206 20057 20026 208 20057 stripped_spruce_log[axis=y]
-fill 20000 206 20058 20000 208 20059 white_concrete
-fill 20026 206 20058 20026 208 20059 white_concrete
-setblock 20001 206 20059 cherry_leaves[persistent=true]
-fill 20004 206 20059 20004 208 20059 cherry_leaves[persistent=true]
-setblock 20007 206 20059 cherry_leaves[persistent=true]
-setblock 20019 206 20059 cherry_leaves[persistent=true]
-fill 20022 206 20059 20022 208 20059 cherry_leaves[persistent=true]
-setblock 20025 206 20059 cherry_leaves[persistent=true]
-fill 20000 206 20061 20000 208 20062 white_concrete
-setblock 20002 206 20061 cherry_leaves[persistent=true]
-setblock 20006 206 20061 cherry_leaves[persistent=true]
-setblock 20020 206 20061 cherry_leaves[persistent=true]
-setblock 20024 206 20061 cherry_leaves[persistent=true]
-fill 20026 206 20061 20026 208 20062 white_concrete
-setblock 20004 206 20062 cherry_leaves[persistent=true]
-setblock 20022 206 20062 cherry_leaves[persistent=true]
-fill 20000 206 20063 20000 208 20063 stripped_spruce_log[axis=y]
-fill 20026 206 20063 20026 208 20063 stripped_spruce_log[axis=y]
-fill 20000 206 20064 20000 208 20065 white_concrete
-fill 20026 206 20064 20026 208 20065 white_concrete
-fill 20000 206 20067 20000 208 20068 white_concrete
-fill 20026 206 20067 20026 208 20068 white_concrete
-fill 20000 206 20069 20000 208 20069 stripped_spruce_log[axis=y]
-fill 20026 206 20069 20026 208 20069 stripped_spruce_log[axis=y]
-fill 20000 206 20070 20000 208 20071 white_concrete
-fill 20026 206 20070 20026 208 20071 white_concrete
-fill 20000 206 20073 20000 208 20074 white_concrete
-fill 20026 206 20073 20026 208 20074 white_concrete
-fill 20000 206 20075 20000 208 20075 stripped_spruce_log[axis=y]
-fill 20026 206 20075 20026 208 20075 stripped_spruce_log[axis=y]
-fill 20000 206 20076 20000 208 20077 white_concrete
-fill 20026 206 20076 20026 208 20077 white_concrete
-setblock 20004 206 20077 yellow_concrete
-fill 20005 206 20077 20005 209 20077 gold_block
-setblock 20008 206 20077 gold_block
-setblock 20009 206 20077 yellow_concrete
-setblock 20010 206 20077 gold_block
-fill 20011 206 20077 20015 212 20077 red_concrete
-fill 20020 206 20077 20020 209 20077 gold_block
-fill 20000 206 20079 20000 208 20080 white_concrete
-fill 20026 206 20079 20026 208 20080 white_concrete
-fill 20001 206 20080 20002 208 20080 white_concrete
-fill 20003 206 20080 20003 208 20080 stripped_spruce_log[axis=y]
-fill 20004 206 20080 20005 208 20080 white_concrete
-fill 20007 206 20080 20008 208 20080 white_concrete
-fill 20009 206 20080 20009 208 20080 stripped_spruce_log[axis=y]
-fill 20010 206 20080 20011 208 20080 white_concrete
-fill 20013 206 20080 20014 208 20080 white_concrete
-fill 20015 206 20080 20015 208 20080 stripped_spruce_log[axis=y]
-fill 20016 206 20080 20017 208 20080 white_concrete
-fill 20019 206 20080 20020 208 20080 white_concrete
-fill 20021 206 20080 20021 208 20080 stripped_spruce_log[axis=y]
-fill 20022 206 20080 20023 208 20080 white_concrete
-fill 20025 206 20080 20025 208 20080 white_concrete
-setblock 20003 207 20003 light[level=15]
-setblock 20008 207 20003 light[level=15]
-setblock 20013 207 20003 light[level=15]
-setblock 20018 207 20003 light[level=15]
-setblock 20023 207 20003 light[level=15]
-setblock 20003 207 20008 light[level=15]
-setblock 20008 207 20008 light[level=15]
-setblock 20013 207 20008 light[level=15]
-setblock 20018 207 20008 light[level=15]
-setblock 20023 207 20008 light[level=15]
-setblock 20003 207 20013 light[level=15]
-setblock 20008 207 20013 light[level=15]
-setblock 20013 207 20013 light[level=15]
-setblock 20018 207 20013 light[level=15]
-setblock 20023 207 20013 light[level=15]
-setblock 20008 207 20018 light[level=15]
-setblock 20013 207 20018 light[level=15]
-setblock 20018 207 20018 light[level=15]
-setblock 20003 207 20023 light[level=15]
-setblock 20008 207 20023 light[level=15]
-setblock 20013 207 20023 light[level=15]
-setblock 20018 207 20023 light[level=15]
-setblock 20023 207 20023 light[level=15]
-setblock 20003 207 20028 light[level=15]
-setblock 20008 207 20028 light[level=15]
-setblock 20013 207 20028 light[level=15]
-setblock 20018 207 20028 light[level=15]
-setblock 20023 207 20028 light[level=15]
-setblock 20008 207 20033 light[level=15]
-setblock 20013 207 20033 light[level=15]
-setblock 20018 207 20033 light[level=15]
-setblock 20003 207 20038 light[level=15]
-setblock 20008 207 20038 light[level=15]
-setblock 20013 207 20038 light[level=15]
-setblock 20018 207 20038 light[level=15]
-setblock 20023 207 20038 light[level=15]
-setblock 20003 207 20043 light[level=15]
-setblock 20008 207 20043 light[level=15]
-setblock 20013 207 20043 light[level=15]
-setblock 20018 207 20043 light[level=15]
-setblock 20023 207 20043 light[level=15]
-setblock 20008 207 20048 light[level=15]
-setblock 20013 207 20048 light[level=15]
-setblock 20018 207 20048 light[level=15]
-setblock 20003 207 20053 light[level=15]
-setblock 20008 207 20053 light[level=15]
-setblock 20013 207 20053 light[level=15]
-setblock 20018 207 20053 light[level=15]
-setblock 20023 207 20053 light[level=15]
-setblock 20008 207 20058 light[level=15]
-setblock 20013 207 20058 light[level=15]
-setblock 20018 207 20058 light[level=15]
-setblock 20003 207 20063 light[level=15]
-setblock 20008 207 20063 light[level=15]
-setblock 20013 207 20063 light[level=15]
-setblock 20018 207 20063 light[level=15]
-setblock 20023 207 20063 light[level=15]
-setblock 20005 207 20067 black_concrete
-setblock 20021 207 20067 black_concrete
-setblock 20003 207 20068 light[level=15]
-setblock 20008 207 20068 light[level=15]
-setblock 20013 207 20068 light[level=15]
-setblock 20018 207 20068 light[level=15]
-setblock 20023 207 20068 light[level=15]
-setblock 20003 207 20073 light[level=15]
-setblock 20008 207 20073 light[level=15]
-setblock 20013 207 20073 light[level=15]
+fill 20000 200 20200 20046 200 20252 black_concrete
+fill 20000 201 20200 20046 223 20200 black_concrete
+fill 20000 201 20201 20000 223 20252 black_concrete
+fill 20046 201 20201 20046 223 20252 black_concrete
+fill 20012 201 20209 20012 213 20209 polished_blackstone
+fill 20034 201 20209 20034 213 20209 polished_blackstone
+fill 20012 201 20231 20012 213 20231 polished_blackstone
+fill 20034 201 20231 20034 213 20231 polished_blackstone
+fill 20001 201 20236 20001 217 20236 polished_blackstone
+fill 20007 201 20236 20007 217 20236 polished_blackstone
+fill 20013 201 20236 20013 217 20236 polished_blackstone
+fill 20019 201 20236 20019 217 20236 polished_blackstone
+fill 20025 201 20236 20025 217 20236 polished_blackstone
+fill 20031 201 20236 20031 217 20236 polished_blackstone
+fill 20037 201 20236 20037 217 20236 polished_blackstone
+fill 20043 201 20236 20043 217 20236 polished_blackstone
+fill 20001 201 20252 20045 223 20252 black_concrete
+setblock 20004 206 20204 light[level=15]
+setblock 20010 206 20204 light[level=15]
+setblock 20016 206 20204 light[level=15]
+setblock 20022 206 20204 light[level=15]
+setblock 20028 206 20204 light[level=15]
+setblock 20034 206 20204 light[level=15]
+setblock 20040 206 20204 light[level=15]
+setblock 20004 206 20210 light[level=15]
+setblock 20010 206 20210 light[level=15]
+setblock 20016 206 20210 light[level=15]
+setblock 20022 206 20210 light[level=15]
+setblock 20028 206 20210 light[level=15]
+setblock 20034 206 20210 light[level=15]
+setblock 20040 206 20210 light[level=15]
+setblock 20004 206 20216 light[level=15]
+setblock 20010 206 20216 light[level=15]
+setblock 20016 206 20216 light[level=15]
+setblock 20022 206 20216 light[level=15]
+setblock 20028 206 20216 light[level=15]
+setblock 20034 206 20216 light[level=15]
+setblock 20040 206 20216 light[level=15]
+setblock 20004 206 20222 light[level=15]
+setblock 20010 206 20222 light[level=15]
+setblock 20016 206 20222 light[level=15]
+setblock 20022 206 20222 light[level=15]
+setblock 20028 206 20222 light[level=15]
+setblock 20034 206 20222 light[level=15]
+setblock 20040 206 20222 light[level=15]
+setblock 20004 206 20228 light[level=15]
+setblock 20010 206 20228 light[level=15]
+setblock 20016 206 20228 light[level=15]
+setblock 20022 206 20228 light[level=15]
+setblock 20028 206 20228 light[level=15]
+setblock 20034 206 20228 light[level=15]
+setblock 20040 206 20228 light[level=15]
+setblock 20004 206 20234 light[level=15]
+setblock 20010 206 20234 light[level=15]
+setblock 20016 206 20234 light[level=15]
+setblock 20022 206 20234 light[level=15]
+setblock 20028 206 20234 light[level=15]
+setblock 20034 206 20234 light[level=15]
+setblock 20040 206 20234 light[level=15]
+setblock 20004 206 20240 light[level=15]
+setblock 20010 206 20240 light[level=15]
+setblock 20016 206 20240 light[level=15]
+setblock 20022 206 20240 light[level=15]
+setblock 20028 206 20240 light[level=15]
+setblock 20034 206 20240 light[level=15]
+setblock 20040 206 20240 light[level=15]
+setblock 20004 206 20246 light[level=15]
+setblock 20010 206 20246 light[level=15]
+setblock 20016 206 20246 light[level=15]
+setblock 20022 206 20246 light[level=15]
+setblock 20028 206 20246 light[level=15]
+setblock 20034 206 20246 light[level=15]
+setblock 20040 206 20246 light[level=15]
+fill 20012 214 20209 20034 214 20209 sea_lantern
+fill 20012 214 20210 20012 214 20231 sea_lantern
+fill 20013 214 20210 20015 214 20212 light_gray_concrete
+fill 20016 214 20210 20018 214 20212 white_concrete
+fill 20019 214 20210 20021 214 20212 light_gray_concrete
+fill 20022 214 20210 20024 214 20212 white_concrete
+fill 20025 214 20210 20027 214 20212 light_gray_concrete
+fill 20028 214 20210 20030 214 20212 white_concrete
+fill 20031 214 20210 20033 214 20212 light_gray_concrete
+fill 20034 214 20210 20034 214 20231 sea_lantern
+fill 20013 214 20213 20015 214 20215 white_concrete
+fill 20016 214 20213 20018 214 20215 light_gray_concrete
+fill 20019 214 20213 20021 214 20215 white_concrete
+fill 20022 214 20213 20024 214 20215 light_gray_concrete
+fill 20025 214 20213 20027 214 20215 white_concrete
+fill 20028 214 20213 20030 214 20215 light_gray_concrete
+fill 20031 214 20213 20033 214 20215 white_concrete
+fill 20013 214 20216 20015 214 20218 light_gray_concrete
+fill 20016 214 20216 20018 214 20218 white_concrete
+fill 20019 214 20216 20021 214 20218 light_gray_concrete
+fill 20022 214 20216 20024 214 20218 white_concrete
+fill 20025 214 20216 20027 214 20218 light_gray_concrete
+fill 20028 214 20216 20030 214 20218 white_concrete
+fill 20031 214 20216 20033 214 20218 light_gray_concrete
+fill 20013 214 20219 20015 214 20221 white_concrete
+fill 20016 214 20219 20018 214 20221 light_gray_concrete
+fill 20019 214 20219 20021 214 20221 white_concrete
+fill 20022 214 20219 20024 214 20221 light_gray_concrete
+fill 20025 214 20219 20027 214 20221 white_concrete
+fill 20028 214 20219 20030 214 20221 light_gray_concrete
+fill 20031 214 20219 20033 214 20221 white_concrete
+fill 20013 214 20222 20015 214 20224 light_gray_concrete
+fill 20016 214 20222 20018 214 20224 white_concrete
+fill 20019 214 20222 20021 214 20224 light_gray_concrete
+fill 20022 214 20222 20024 214 20224 white_concrete
+fill 20025 214 20222 20027 214 20224 light_gray_concrete
+fill 20028 214 20222 20030 214 20224 white_concrete
+fill 20031 214 20222 20033 214 20224 light_gray_concrete
+fill 20013 214 20225 20015 214 20227 white_concrete
+fill 20016 214 20225 20018 214 20227 light_gray_concrete
+fill 20019 214 20225 20021 214 20227 white_concrete
+fill 20022 214 20225 20024 214 20227 light_gray_concrete
+fill 20025 214 20225 20027 214 20227 white_concrete
+fill 20028 214 20225 20030 214 20227 light_gray_concrete
+fill 20031 214 20225 20033 214 20227 white_concrete
+fill 20013 214 20228 20015 214 20230 light_gray_concrete
+fill 20016 214 20228 20018 214 20230 white_concrete
+fill 20019 214 20228 20021 214 20230 light_gray_concrete
+fill 20022 214 20228 20024 214 20230 white_concrete
+fill 20025 214 20228 20027 214 20230 light_gray_concrete
+fill 20028 214 20228 20030 214 20230 white_concrete
+fill 20031 214 20228 20033 214 20230 light_gray_concrete
+fill 20013 214 20231 20033 214 20231 sea_lantern
+fill 20012 215 20209 20034 233 20209 barrier
+fill 20012 215 20210 20012 233 20231 barrier
+fill 20034 215 20210 20034 233 20231 barrier
+fill 20013 215 20231 20033 233 20231 barrier
+fill 20002 217 20236 20006 217 20236 polished_blackstone
+fill 20008 217 20236 20012 217 20236 polished_blackstone
+fill 20014 217 20236 20018 217 20236 polished_blackstone
+fill 20020 217 20236 20024 217 20236 polished_blackstone
+fill 20026 217 20236 20030 217 20236 polished_blackstone
+fill 20032 217 20236 20036 217 20236 polished_blackstone
+fill 20038 217 20236 20042 217 20236 polished_blackstone
+fill 20044 217 20236 20045 217 20236 polished_blackstone
+fill 20001 217 20237 20045 217 20251 smooth_quartz
+fill 20001 218 20236 20045 218 20236 glass
+fill 20001 219 20236 20045 223 20236 barrier
+setblock 20004 220 20204 light[level=15]
+setblock 20010 220 20204 light[level=15]
+setblock 20016 220 20204 light[level=15]
+setblock 20022 220 20204 light[level=15]
+setblock 20028 220 20204 light[level=15]
+setblock 20034 220 20204 light[level=15]
+setblock 20040 220 20204 light[level=15]
+setblock 20004 220 20210 light[level=15]
+setblock 20010 220 20210 light[level=15]
+setblock 20016 220 20210 light[level=15]
+setblock 20022 220 20210 light[level=15]
+setblock 20028 220 20210 light[level=15]
+setblock 20040 220 20210 light[level=15]
+setblock 20004 220 20216 light[level=15]
+setblock 20010 220 20216 light[level=15]
+setblock 20016 220 20216 light[level=15]
+setblock 20022 220 20216 light[level=15]
+setblock 20028 220 20216 light[level=15]
+setblock 20040 220 20216 light[level=15]
+setblock 20004 220 20222 light[level=15]
+setblock 20010 220 20222 light[level=15]
+setblock 20016 220 20222 light[level=15]
+setblock 20022 220 20222 light[level=15]
+setblock 20028 220 20222 light[level=15]
+setblock 20040 220 20222 light[level=15]
+setblock 20004 220 20228 light[level=15]
+setblock 20010 220 20228 light[level=15]
+setblock 20016 220 20228 light[level=15]
+setblock 20022 220 20228 light[level=15]
+setblock 20028 220 20228 light[level=15]
+setblock 20040 220 20228 light[level=15]
+setblock 20004 220 20234 light[level=15]
+setblock 20010 220 20234 light[level=15]
+setblock 20016 220 20234 light[level=15]
+setblock 20022 220 20234 light[level=15]
+setblock 20028 220 20234 light[level=15]
+setblock 20034 220 20234 light[level=15]
+setblock 20040 220 20234 light[level=15]
+setblock 20004 220 20240 light[level=15]
+setblock 20010 220 20240 light[level=15]
+setblock 20016 220 20240 light[level=15]
+setblock 20022 220 20240 light[level=15]
+setblock 20028 220 20240 light[level=15]
+setblock 20034 220 20240 light[level=15]
+setblock 20040 220 20240 light[level=15]
+setblock 20004 220 20246 light[level=15]
+setblock 20010 220 20246 light[level=15]
+setblock 20016 220 20246 light[level=15]
+setblock 20022 220 20246 light[level=15]
+setblock 20028 220 20246 light[level=15]
+setblock 20034 220 20246 light[level=15]
+setblock 20040 220 20246 light[level=15]
+fill 20000 224 20200 20000 234 20200 black_concrete
+fill 20001 224 20200 20045 224 20200 white_concrete
+fill 20046 224 20200 20046 234 20200 black_concrete
+fill 20000 224 20201 20000 224 20251 white_concrete
+fill 20046 224 20201 20046 224 20251 white_concrete
+fill 20000 224 20252 20000 234 20252 black_concrete
+fill 20001 224 20252 20045 224 20252 white_concrete
+fill 20046 224 20252 20046 234 20252 black_concrete
+fill 20001 225 20200 20045 234 20200 black_concrete
+fill 20000 225 20201 20000 234 20251 black_concrete
+fill 20046 225 20201 20046 234 20251 black_concrete
+fill 20001 225 20252 20045 234 20252 black_concrete
+setblock 20004 226 20204 light[level=15]
+setblock 20010 226 20204 light[level=15]
+setblock 20016 226 20204 light[level=15]
+setblock 20022 226 20204 light[level=15]
+setblock 20028 226 20204 light[level=15]
+setblock 20034 226 20204 light[level=15]
+setblock 20040 226 20204 light[level=15]
+setblock 20004 226 20210 light[level=15]
+setblock 20010 226 20210 light[level=15]
+setblock 20016 226 20210 light[level=15]
+setblock 20022 226 20210 light[level=15]
+setblock 20028 226 20210 light[level=15]
+setblock 20040 226 20210 light[level=15]
+setblock 20004 226 20216 light[level=15]
+setblock 20010 226 20216 light[level=15]
+setblock 20016 226 20216 light[level=15]
+setblock 20022 226 20216 light[level=15]
+setblock 20028 226 20216 light[level=15]
+setblock 20040 226 20216 light[level=15]
+setblock 20004 226 20222 light[level=15]
+setblock 20010 226 20222 light[level=15]
+setblock 20016 226 20222 light[level=15]
+setblock 20022 226 20222 light[level=15]
+setblock 20028 226 20222 light[level=15]
+setblock 20040 226 20222 light[level=15]
+setblock 20004 226 20228 light[level=15]
+setblock 20010 226 20228 light[level=15]
+setblock 20016 226 20228 light[level=15]
+setblock 20022 226 20228 light[level=15]
+setblock 20028 226 20228 light[level=15]
+setblock 20040 226 20228 light[level=15]
+setblock 20004 226 20234 light[level=15]
+setblock 20010 226 20234 light[level=15]
+setblock 20016 226 20234 light[level=15]
+setblock 20022 226 20234 light[level=15]
+setblock 20028 226 20234 light[level=15]
+setblock 20034 226 20234 light[level=15]
+setblock 20040 226 20234 light[level=15]
+setblock 20004 226 20240 light[level=15]
+setblock 20010 226 20240 light[level=15]
+setblock 20016 226 20240 light[level=15]
+setblock 20022 226 20240 light[level=15]
+setblock 20028 226 20240 light[level=15]
+setblock 20034 226 20240 light[level=15]
+setblock 20040 226 20240 light[level=15]

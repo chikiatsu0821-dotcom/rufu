@@ -4,11 +4,11 @@ T = {
     "3": {"text": "3", "color": "yellow", "bold": True},
     "2": {"text": "2", "color": "yellow", "bold": True},
     "1": {"text": "1", "color": "yellow", "bold": True},
-    "GO": {"text": "GO!", "color": "green", "bold": True},
-    "CLEAR": {"text": "CLEAR!", "color": "gold", "bold": True},
+    "GO": {"text": "GO", "color": "green", "bold": True},
+    "CLEAR": {"text": "CLEAR", "color": "gold", "bold": True},
     "FAILED": {"text": "FAILED", "color": "red", "bold": True},
     "TIMEUP": {"text": "TIME UP", "color": "red", "bold": True},
-    "OUT": {"text": "アウト！", "color": "red", "bold": True},
+    "OUT": {"text": "アウト", "color": "red", "bold": True},
     "SAFE": {"text": "セーフ", "color": "green", "bold": True},
 }
 

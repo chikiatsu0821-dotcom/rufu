@@ -121,125 +121,67 @@ def eyes(angry):
 
 # ======================================================================== 建築
 def build_vox():
+    """和風の大広間：ロビー（z1〜13）→ 板張りの広間と鳥居（z14〜62）→ 舞台と金屏風（z63〜79）"""
     v = Vox()
-    X1, X2, Z1, Z2, H = 0, 26, 0, 80, 20
-    # 床
-    for x in range(X1, X2 + 1):
-        for z in range(Z1, Z2 + 1):
-            if z <= 13:
-                blk = "dark_oak_planks" if (x + z) % 2 else "spruce_planks"
-            elif z <= 62:
-                if 10 <= x <= 16:
-                    blk = "stone_bricks" if x in (10, 16) or z % 5 == 0 else "polished_andesite"
-                else:
-                    blk = "calcite"
-            else:
-                blk = "dark_oak_planks"
-            v.set(x, 0, z, blk)
-    # 天井
-    v.box(X1, H, Z1, X2, H, Z2, "dark_oak_planks")
+    X2, Z2, H = 26, 80, 20
+    for x in range(0, X2 + 1):
+        for z in range(0, Z2 + 1):
+            v.set(x, 0, z, "spruce_planks" if 14 <= z <= 62 else "dark_oak_planks")
+    # 天井と梁・吊り灯籠
+    v.box(0, H, 0, X2, H, Z2, "dark_oak_planks")
     for z in range(3, Z2, 6):
         v.box(1, H - 1, z, X2 - 1, H - 1, z, "stripped_dark_oak_log[axis=x]")
-        for x in (5, 21):
+        for x in (6, 20):
             v.set(x, H - 2, z, "chain[axis=y]")
             v.set(x, H - 3, z, "lantern[hanging=true]")
 
-    # 壁（障子の格子）
+    # 壁：柱・腰板・白壁・長押
     def wall(px, pz, along_z):
         k = pz if along_z else px
+        rail = "stripped_spruce_log[axis=z]" if along_z else "stripped_spruce_log[axis=x]"
         for y in range(0, H):
-            if y == 0:
-                b = "dark_oak_planks"
-            elif k % 6 == 0:
+            if k % 6 == 0:
                 b = "dark_oak_log[axis=y]"
-            elif y == 1 or y >= 15:
+            elif y <= 2 or y >= 15:
                 b = "dark_oak_planks"
-            elif y in (5, 9, 13, 14):
-                b = "stripped_spruce_log[axis=z]" if along_z else "stripped_spruce_log[axis=x]"
-            elif k % 3 == 0:
-                b = "stripped_spruce_log[axis=y]"
+            elif y in (8, 14):
+                b = rail
             else:
                 b = "white_concrete"
             v.set(px, y, pz, b)
 
-    for z in range(Z1, Z2 + 1):
-        wall(X1, z, True)
+    for z in range(0, Z2 + 1):
+        wall(0, z, True)
         wall(X2, z, True)
-    for x in range(X1 + 1, X2):
+    for x in range(1, X2):
         wall(x, 0, False)
         wall(x, Z2, False)
 
-    # スタートライン（紅白のしめ縄）
-    for x in range(1, 26):
-        v.set(x, 1, 14, "red_carpet" if x % 2 else "white_carpet")
-    # ロビーの赤じゅうたん
-    v.box(11, 1, 2, 15, 1, 12, "red_carpet")
+    # スタートライン
+    v.box(1, 1, 14, 25, 1, 14, "red_carpet")
 
     # 鳥居
-    for tz in (26, 40, 54):
+    for tz in (28, 44):
         for px in (8, 18):
-            v.set(px, 1, tz, "polished_blackstone")
-            v.box(px, 2, tz, px, 10, tz, "red_concrete")
+            v.box(px, 1, tz, px, 10, tz, "red_concrete")
         v.box(7, 8, tz, 19, 8, tz, "red_concrete")
         v.box(6, 10, tz, 20, 10, tz, "red_concrete")
         v.box(5, 11, tz, 21, 11, tz, "black_concrete")
-        v.set(4, 11, tz, "blackstone_slab[type=bottom]")
-        v.set(22, 11, tz, "blackstone_slab[type=bottom]")
-        v.set(13, 9, tz, "black_concrete")
 
-    # 桜の木と苔
-    for tz in (20, 33, 47, 59):
-        for tx in (4, 22):
-            for dx in range(-2, 3):
-                for dz in range(-2, 3):
-                    if abs(dx) + abs(dz) <= 3:
-                        v.set(tx + dx, 0, tz + dz, "moss_block")
-                        if (dx, dz) != (0, 0) and (dx * 7 + dz * 3 + tz) % 3 == 0:
-                            v.set(tx + dx, 1, tz + dz, "pink_petals[facing=north,flower_amount=4]")
-            v.box(tx, 1, tz, tx, 5, tz, "cherry_log[axis=y]")
-            for dx in range(-3, 4):
-                for dy in range(4, 9):
-                    for dz in range(-3, 4):
-                        d = dx * dx + (dy - 6) ** 2 * 1.6 + dz * dz
-                        x = tx + dx
-                        if d <= 9.5 and 1 <= x <= 25 and (dx, dz) != (0, 0) or (dx, dz) == (0, 0) and dy >= 6 and d <= 9:
-                            if 1 <= x <= 25:
-                                v.set(x, dy, tz + dz, "cherry_leaves[persistent=true]")
-
-    # 灯籠（参道の両わき）
-    for lz in (18, 31, 36, 45, 50):
-        for lx in (7, 19):
-            v.set(lx, 1, lz, "polished_andesite")
-            v.set(lx, 2, lz, "andesite_wall")
-            v.set(lx, 3, lz, "lantern[hanging=false]")
-            v.set(lx, 4, lz, "stone_brick_slab[type=bottom]")
-
-    # 舞台（z 63 が階段、64〜79 が高さ1の台）
-    for x in range(1, 26):
-        v.set(x, 1, 63, "dark_oak_stairs[facing=south,half=bottom]")
-        for z in range(64, 80):
-            v.set(x, 1, z, "dark_oak_planks" if (x + z) % 2 else "spruce_planks")
-    v.box(11, 2, 70, 15, 2, 74, "purple_carpet")      # 鬼の座布団
-    # 金屏風と日の丸
-    for x in range(3, 24):
-        for y in range(2, 15):
-            if y in (2, 14) or x in (3, 23) or (x - 3) % 4 == 0:
+    # 舞台と金屏風（中央に日の丸）
+    v.box(1, 1, 63, 25, 1, 63, "dark_oak_stairs[facing=south,half=bottom]")
+    v.box(1, 1, 64, 25, 1, 79, "dark_oak_planks")
+    for x in range(4, 23):
+        for y in range(2, 14):
+            if y in (2, 13) or x in (4, 22) or (x - 4) % 6 == 0:
                 b = "black_concrete"
-            else:
-                b = "gold_block" if (x + y) % 5 else "yellow_concrete"
-            if (x - 13) ** 2 + (y - 9) ** 2 <= 13 and not (y in (2, 14) or x in (3, 23)):
+            elif (x - 13) ** 2 + (y - 8) ** 2 <= 10:
                 b = "red_concrete"
+            else:
+                b = "gold_block"
             v.set(x, y, 77, b)
-    # 提灯
-    for px in (5, 21):
-        for pz in (67, 74):
-            v.set(px, 2, pz, "dark_oak_fence")
-            v.set(px, 3, pz, "black_concrete")
-            v.box(px, 4, pz, px, 6, pz, "red_wool")
-            v.set(px, 7, pz, "black_concrete")
-            v.set(px, 8, pz, "lantern[hanging=false]")
 
-    # 見えない照明
+    # 見えない照明（明るさを均一にする）
     for x in range(3, 25, 5):
         for z in range(3, 78, 5):
             for y in (7, 14):
@@ -270,33 +212,18 @@ def oni_summon():
 # ======================================================================== ゲーム
 def build(dp: Datapack):
     # ---------------------------------------------------- 仕掛けの召喚
-    rules = ["", {"text": "だるまさんがころんだ\n\n", "color": "gold", "bold": True},
-             {"text": "鬼が後ろを向いている間だけ動ける\n", "color": "white"},
-             {"text": "見られたらアウト（視点もNG）\n", "color": "red"},
-             {"text": f"{TIME_LIMIT // 20}秒以内に鬼をクリック", "color": "yellow", "bold": True}]
+    rules = ["", {"text": "だるまさんがころんだ\n", "bold": True},
+             {"text": f"鬼が見ている間に動いたらアウト\n{TIME_LIMIT // 20}秒以内に鬼をクリック"}]
     spawn = [
         "kill @e[tag=mini.dr]",
         *oni_summon(),
         interaction(A(13.5, 2, 72.5), ["mini", "mini.dr", "mini.dr.hit"], 5, 6.5),
-        text_display(A(13.5, 9.6, 72.5), {"text": "鬼", "color": "red", "bold": True}, ["mini", "mini.dr",
-                     "mini.dr.label"], 180, scale=2.0, bg=0x00000000),
-        # ロビー
-        text_display(A(2.2, 2.2, 7.5), rules, ["mini", "mini.dr"], -90, scale=0.9, line_width=230),
-        text_display(A(24.3, 2.2, 7.5), ["", {"text": "▶ スタート\n", "color": "green", "bold": True},
-                                         {"text": "右クリック", "color": "gray"}],
-                     ["mini", "mini.dr", "mini.dr.startlbl"], 90, scale=1.3, bg=0xC0003010),
-        interaction(A(24.3, 1, 7.5), ["mini", "mini.dr", "mini.dr.start"], 1.6, 3),
-        text_display(A(13.5, 2.4, 1.5), ["", {"text": "◀ もどる\n", "color": "yellow", "bold": True},
-                                         {"text": "右クリック", "color": "gray"}],
-                     ["mini", "mini.dr"], 0, scale=1.1, bg=0xC0302000),
-        interaction(A(13.5, 1, 1.6), ["mini", "mini.dr", "mini.dr.back"], 2, 2.8),
-        text_display(A(13.5, 13, 14), {"text": "だるまさんがころんだ", "color": "gold", "bold": True},
-                     ["mini", "mini.dr"], 180, scale=3.0, bg=0x00000000),
+        text_display(A(1.2, 3, 7.5), rules, ["mini", "mini.dr"], -90, line_width=200),
+        text_display(A(25.8, 2.2, 7.5), {"text": "スタート"}, ["mini", "mini.dr"], 90, scale=1.2),
+        interaction(A(25, 1, 7.5), ["mini", "mini.dr", "mini.dr.start"], 1.6, 3),
+        text_display(A(13.5, 2.2, 1.2), {"text": "もどる"}, ["mini", "mini.dr"], 0, scale=1.2),
+        interaction(A(13.5, 1, 1.9), ["mini", "mini.dr", "mini.dr.back"], 1.6, 3),
     ]
-    for z, m in ((29, 40), (39, 30), (49, 20), (59, 10)):
-        for x in (3.5, 23.5):
-            spawn.append(text_display(A(x, 2.6, z + 0.5), {"text": f"あと {m}m", "color": "white", "bold": True},
-                                      ["mini", "mini.dr"], 180, scale=1.4, bg=0x60000000))
     # 乱数プール（sort=random で1つ選ぶ）
     for pool, vals in (("T", CHANT_T), ("S", STOPS), ("F", FEINTS), ("W", WATCH)):
         for val in vals:
@@ -350,12 +277,6 @@ def build(dp: Datapack):
         f"execute unless score #dr.st {O} matches 2 as @e[type=interaction,tag=mini.dr.hit] run "
         "data remove entity @s attack",
         "function mini:dr/oni_anim",
-        f"scoreboard players add #dr.amb {O} 1",
-        f"execute if score #dr.amb {O} matches 6.. run function mini:dr/ambient",
-    ])
-    dp.fn("dr/ambient", [
-        f"scoreboard players set #dr.amb {O} 0",
-        f"particle minecraft:cherry_leaves {A(13, 10, 40)} 10 4 22 0 4 normal {IN}",
     ])
     dp.fn("dr/click_start", [
         "execute on target run function mini:dr/start",
@@ -412,7 +333,7 @@ def build(dp: Datapack):
     for t, key, sound, pitch in ((0, "3", "minecraft:block.note_block.hat", 0.8), (20, "2", "minecraft:block.note_block.hat", 0.9),
                                  (40, "1", "minecraft:block.note_block.hat", 1.0)):
         cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "title", T[key]))
-        cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "subtitle", {"text": "鬼にタッチ！",
+        cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "subtitle", {"text": "鬼にタッチ",
                                                                                          "color": "white"}))
         cd.append(f"execute if score #dr.t {O} matches {t} run " + snd(IN, S["mini:don"], 1, 1.2))
         cd.append(f"execute if score #dr.t {O} matches {t} run " + snd(IN, sound, 1, pitch))
@@ -513,7 +434,7 @@ def build(dp: Datapack):
         snd(IN, S["mini:turn"], 1, 1),
         f"execute if score #dr.stop {O} matches ..9 run " + snd(IN, S["mini:don_big"], 1, 1.3),
         f"execute if score #dr.stop {O} matches ..9 run " + title(IN, "subtitle", ["", {"text": "".join(SYL[:4]), "color": "#ffb347", "bold": True},
-                                                                                 {"text": "…！？", "color": "red", "bold": True}]),
+                                                                                 {"text": "…", "color": "red", "bold": True}]),
         "bossbar set mini:dr color red",
     ])
     dp.fn("dr/turn_tick", [
@@ -558,7 +479,7 @@ def build(dp: Datapack):
         *oni(180, 6), *eyes(False),
         snd(IN, S["mini:turn"], 0.8, 0.8),
         title(IN, "title", {"text": ""}),
-        title(IN, "subtitle", {"text": "…", "color": "gray"}),
+        title(IN, "subtitle", {"text": ""}),
     ])
     dp.fn("dr/back_tick", [
         f"execute if score #dr.pt {O} matches 6.. run function mini:dr/chant_begin",
@@ -574,7 +495,7 @@ def build(dp: Datapack):
         snd(IN, S["mini:caught"], 1, 1),
         "title @s times 0 40 10",
         title("@s", "title", T["OUT"]),
-        title("@s", "subtitle", {"text": "動いた！", "color": "red"}),
+        title("@s", "subtitle", {"text": "動いた", "color": "red"}),
         f"tp @s {A(13.5, 1, 6.5)} 0 0",
     ])
     dp.fn("dr/hit", [
@@ -614,14 +535,14 @@ def build(dp: Datapack):
             {"text": ".0", "color": "yellow", "bold": True},
             {"score": {"name": "#dr.c", "objective": O}, "color": "yellow", "bold": True},
             {"text": " 秒", "color": "white"}]),
-        f"execute if score #dr.pb {O} matches 1 run " + msg(IN, {"text": "★ ベスト更新", "color": "gold", "bold": True}),
+        f"execute if score #dr.pb {O} matches 1 run " + msg(IN, {"text": "ベスト更新", "color": "gold"}),
         snd(IN, "minecraft:ui.toast.challenge_complete", 1, 1),
         snd(IN, S["mini:don_big"], 1, 0.7),
         f"particle minecraft:totem_of_undying {A(13.5, 5, 72.5)} 2 3 2 0.6 300 force {IN}",
         f'summon firework_rocket {A(9.5, 3, 70.5)} {{LifeTime:22,FireworksItem:{{id:"minecraft:firework_rocket",Count:1b,tag:{{Fireworks:{{Explosions:[{{Type:1b,Colors:[I;16711680,16766720],FadeColors:[I;16777215],Flicker:1b}}]}}}}}}}}',
         f'summon firework_rocket {A(17.5, 3, 70.5)} {{LifeTime:26,FireworksItem:{{id:"minecraft:firework_rocket",Count:1b,tag:{{Fireworks:{{Explosions:[{{Type:4b,Colors:[I;16766720,16777215],FadeColors:[I;16711680],Trail:1b}}]}}}}}}}}',
         "bossbar set mini:dr color green",
-        'bossbar set mini:dr name {"text":"CLEAR!","color":"gold","bold":true}',
+        'bossbar set mini:dr name {"text":"CLEAR","color":"gold","bold":true}',
     ])
     dp.fn("dr/lose_all", [
         f"scoreboard players set #dr.st {O} 3",

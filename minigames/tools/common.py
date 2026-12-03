@@ -1,8 +1,7 @@
 """共通システム：読み込み・毎tick・テレポート（行き/帰り）・メニュー・建築の進行。"""
 from mc import NS, OBJ, Datapack, jtext, tellraw, snbt_str
 
-PREFIX = [{"text": "[", "color": "dark_gray"}, {"text": "るふのミニゲーム", "color": "gold", "bold": True},
-          {"text": "] ", "color": "dark_gray"}]
+PREFIX = [{"text": "ミニゲーム: ", "color": "gray"}]
 
 
 def msg(sel, *parts):
@@ -85,7 +84,7 @@ def build_common(dp: Datapack, rooms, build_parts):
                     {"text": "[メニュー]", "color": "aqua", "underlined": True,
                      "clickEvent": {"action": "run_command", "value": "/trigger mini.go set 1"}}))
     load.append(f"execute unless score #built {o} matches 1 run " + tellraw("@a", [
-        "", *PREFIX, {"text": "部屋が未建築 → ", "color": "yellow"},
+        "", *PREFIX, {"text": "部屋が未建築です ", "color": "yellow"},
         {"text": "/function mini:setup", "color": "aqua", "underlined": True,
          "clickEvent": {"action": "suggest_command", "value": "/function mini:setup"}},
         ]))
@@ -128,23 +127,16 @@ def build_common(dp: Datapack, rooms, build_parts):
         "scoreboard players set @s mini.go 0",
     ])
 
-    def btn(label, color, val, hover):
-        return {"text": f" [{label}] ", "color": color, "bold": True,
-                "clickEvent": {"action": "run_command", "value": f"/trigger mini.go set {val}"},
-                "hoverEvent": {"action": "show_text", "contents": hover}}
+    def btn(label, val):
+        return {"text": f"[{label}]", "color": "aqua",
+                "clickEvent": {"action": "run_command", "value": f"/trigger mini.go set {val}"}}
 
     dp.fn("menu", [
-        tellraw("@s", {"text": "\n━━━━━━━━━━━━━━━━━━━━━━", "color": "gold"}),
-        tellraw("@s", ["", {"text": " るふのミニゲーム ", "color": "gold", "bold": True},
-                       {"text": "クリックで移動", "color": "gray"}]),
-        tellraw("@s", ["", btn("① 犬から逃げろ", "gray", 4, "準備中"),
-                       {"text": "準備中", "color": "dark_gray"}]),
-        tellraw("@s", ["", btn("② だるまさんがころんだ", "red", 2, "和風の大広間へテレポート"),
-                       {"text": "鬼にタッチ", "color": "gray"}]),
-        tellraw("@s", ["", btn("③ 色床サバイバル", "aqua", 3, "色床アリーナへテレポート"),
-                       {"text": "5ラウンド耐えろ", "color": "gray"}]),
-        tellraw("@s", ["", btn("◀ もどる", "yellow", 9, "元の場所へ")]),
-        tellraw("@s", {"text": "━━━━━━━━━━━━━━━━━━━━━━", "color": "gold"}),
+        tellraw("@s", {"text": "ミニゲーム", "bold": True}),
+        tellraw("@s", ["", {"text": "1 犬から逃げろ ", "color": "gray"}, {"text": "準備中", "color": "dark_gray"}]),
+        tellraw("@s", ["", {"text": "2 だるまさんがころんだ ", "color": "white"}, btn("行く", 2)]),
+        tellraw("@s", ["", {"text": "3 色床サバイバル ", "color": "white"}, btn("行く", 3)]),
+        tellraw("@s", btn("もどる", 9)),
     ])
 
     # ------------------------------------------------ 行き
@@ -198,7 +190,7 @@ def build_common(dp: Datapack, rooms, build_parts):
         "execute unless entity @e[type=marker,tag=mini.ret.sel] if entity @e[type=marker,tag=mini.home] "
         "run function mini:sys/back_home",
         "execute unless entity @e[type=marker,tag=mini.ret.sel] unless entity @e[type=marker,tag=mini.home] run "
-        + msg("@s", {"text": "戻り先なし → ", "color": "yellow"},
+        + msg("@s", {"text": "戻り先がありません ", "color": "yellow"},
               {"text": "/function mini:admin/set_return", "color": "aqua"}),
         "tag @e[type=marker,tag=mini.ret.sel] remove mini.ret.sel",
     ])
@@ -282,7 +274,7 @@ def build_common(dp: Datapack, rooms, build_parts):
     dp.fn("build/finish", [
         "bossbar remove mini:build",
         f"scoreboard players set #built {o} 1",
-        msg("@a", {"text": "完成 ", "color": "green", "bold": True},
+        msg("@a", {"text": "完成 ", "color": "green"},
             {"text": "[メニュー]", "color": "aqua", "underlined": True,
              "clickEvent": {"action": "run_command", "value": "/trigger mini.go set 1"}}),
         snd("@a", "minecraft:ui.toast.challenge_complete", 0.8, 1.0),

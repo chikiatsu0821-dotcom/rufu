@@ -1,6 +1,6 @@
 """③ 色床サバイバル（ネオンのアリーナ）"""
 from common import Room, interaction, msg, snd, text_display
-from mc import COLORS, OBJ, Datapack, Vox, clear_cmds, chunks, jtext, snbt_str, title, tellraw
+from mc import COLORS, OBJ, Datapack, Vox, clear_cmds, chunks, title, tellraw
 from hud import S, T
 
 O = OBJ
@@ -33,9 +33,8 @@ IN = "@a[tag=mini.in_ic]"
 ALIVE = "@a[tag=mini.ic.alive]"
 PLAYERS = "@a[tag=mini.ic.p]"
 TILES = "@e[type=marker,tag=mini.ic.tile]"
-SCREENS = "@e[type=text_display,tag=mini.ic.screen]"
 
-STRIP_Y = [FL + 7, FL + 15]
+STRIP_Y = [FL + 10]
 
 
 # ======================================================================== 建築
@@ -53,7 +52,7 @@ def build_vox():
     for x in range(1, X2):
         for z in range(1, Z2):
             v.set(x, H, z, "sea_lantern" if x % 5 == 3 and z % 5 == 3 else "black_concrete")
-            v.set(x, 0, z, "sea_lantern" if (x * 7 + z * 3) % 23 == 0 else "black_concrete")
+            v.set(x, 0, z, "black_concrete")
     # 色の帯（初期は白）
     for y in STRIP_Y:
         for x in range(1, X2):
@@ -62,14 +61,6 @@ def build_vox():
         for z in range(1, Z2):
             v.set(0, y, z, "white_concrete")
             v.set(X2, y, z, "white_concrete")
-    # 帯の上下にふちどり
-    for y in (STRIP_Y[0] - 1, STRIP_Y[0] + 1, STRIP_Y[1] - 1, STRIP_Y[1] + 1):
-        for x in range(1, X2):
-            v.set(x, y, 0, "gray_concrete")
-            v.set(x, y, Z2, "gray_concrete")
-        for z in range(1, Z2):
-            v.set(0, y, z, "gray_concrete")
-            v.set(X2, y, z, "gray_concrete")
 
     # タイル（初期は白黒の市松。ゲームが始まると塗り替える）
     for i in range(NT):
@@ -96,15 +87,9 @@ def build_vox():
     DY = FL + 3
     for x in range(1, X2):
         for z in range(36, Z2):
-            if z == 36:
-                b = "sea_lantern" if x % 4 == 2 else "polished_blackstone"
-            elif (x // 2 + z // 2) % 2:
-                b = "white_concrete"
-            else:
-                b = "black_concrete"
-            v.set(x, DY, z, b)
+            v.set(x, DY, z, "polished_blackstone" if z == 36 else "smooth_quartz")
     for x in range(1, X2):
-        v.set(x, DY + 1, 36, "light_blue_stained_glass")
+        v.set(x, DY + 1, 36, "glass")
         v.box(x, DY + 2, 36, x, DY + 6, 36, "barrier")
     # 観客席の下の支え
     for x in range(1, X2, 6):
@@ -130,33 +115,17 @@ def build_parts():
 
 
 # ======================================================================== ゲーム
-def screen(comp):
-    return f"data merge entity @s {{text:{snbt_str(jtext(comp))}}}"
-
-
 def build(dp: Datapack):
-    rules = ["", {"text": "色床サバイバル\n\n", "color": "aqua", "bold": True},
-             {"text": "出た色の床に乗れ\n", "color": "white"},
-             {"text": "R4・5は逆：その色以外\n", "color": "red"},
-             {"text": "5ラウンド耐えたらクリア", "color": "yellow", "bold": True}]
+    rules = ["", {"text": "色床サバイバル\n", "bold": True},
+             {"text": "出た色の床に乗る\n4・5ラウンドはその色以外\n5ラウンド耐えたらクリア"}]
     spawn = [
         "kill @e[tag=mini.ic]",
-        text_display(A(8.5, 19.6, 44.5), rules, ["mini", "mini.ic"], -90, scale=0.9, line_width=230),
-        text_display(A(38.5, 19.4, 44.5), ["", {"text": "▶ スタート\n", "color": "green", "bold": True},
-                                           {"text": "右クリック", "color": "gray"}],
-                     ["mini", "mini.ic"], 90, scale=1.3, bg=0xC0003010),
+        text_display(A(8.5, 19.6, 44.5), rules, ["mini", "mini.ic"], -90, line_width=200),
+        text_display(A(38.5, 19.2, 44.5), {"text": "スタート"}, ["mini", "mini.ic"], 90, scale=1.2),
         interaction(A(38.5, 18, 44.5), ["mini", "mini.ic", "mini.ic.start"], 1.6, 3),
-        text_display(A(23.5, 19.4, 51.4), ["", {"text": "◀ もどる\n", "color": "yellow", "bold": True},
-                                           {"text": "右クリック", "color": "gray"}], ["mini", "mini.ic"], 180,
-                     scale=1.1, bg=0xC0302000),
+        text_display(A(23.5, 19.2, 51.4), {"text": "もどる"}, ["mini", "mini.ic"], 180, scale=1.2),
         interaction(A(23.5, 18, 51), ["mini", "mini.ic", "mini.ic.back"], 2, 2.8),
-        text_display(A(23.5, FL + 22, 20.5), {"text": "色床サバイバル", "color": "aqua", "bold": True},
-                     ["mini", "mini.ic"], 0, scale=4.0, bg=0x00000000),
     ]
-    for pos, yaw, sc in ((A(23.5, FL + 9, 1.3), 0, 8.0), (A(1.3, FL + 9, 20.5), -90, 6.0),
-                         (A(45.7, FL + 9, 20.5), 90, 6.0)):
-        spawn.append(text_display(pos, {"text": "READY", "color": "white", "bold": True},
-                                  ["mini", "mini.ic", "mini.ic.screen"], yaw, scale=sc, bg=0x50000000))
     for i in range(NT):
         for j in range(NT):
             spawn.append(f'summon marker {A(TX0 + 1.5 + 3 * i, FL, TZ0 + 1.5 + 3 * j)} '
@@ -218,19 +187,12 @@ def build(dp: Datapack):
                      f"fill {A(1, y, 52)} {A(45, y, 52)} minecraft:{cid}_concrete",
                      f"fill {A(0, y, 1)} {A(0, y, 51)} minecraft:{cid}_concrete",
                      f"fill {A(46, y, 1)} {A(46, y, 51)} minecraft:{cid}_concrete"]
-        tile = {"text": "■", "color": hexc}
         cmds += [
-            f"execute if score #ic.rev {O} matches 0 as {SCREENS} run " + screen(
-                ["", {"text": "■ ", "color": hexc}, {"text": name, "color": hexc, "bold": True}]),
-            f"execute if score #ic.rev {O} matches 1 as {SCREENS} run " + screen(
-                ["", {"text": "✖ ", "color": "red", "bold": True}, {"text": name, "color": hexc, "bold": True},
-                 {"text": " 以外", "color": "red", "bold": True}]),
             title(IN, "title", {"text": ""}),
-            f"execute if score #ic.rev {O} matches 0 run " + title(IN, "subtitle", ["", tile, {"text": " " + name, "color": hexc, "bold": True},
+            f"execute if score #ic.rev {O} matches 0 run " + title(IN, "subtitle", ["", {"text": name, "color": hexc, "bold": True},
                                                                                   {"text": " に乗れ", "color": "white"}]),
-            f"execute if score #ic.rev {O} matches 1 run " + title(IN, "subtitle", ["", tile, {"text": " " + name, "color": hexc, "bold": True},
-                                                                                  {"text": " 以外", "color": "red", "bold": True},
-                                                                                  {"text": "に乗れ", "color": "white"}]),
+            f"execute if score #ic.rev {O} matches 1 run " + title(IN, "subtitle", ["", {"text": name, "color": hexc, "bold": True},
+                                                                                  {"text": " 以外に乗れ", "color": "white"}]),
         ]
         dp.fn(f"ic/col/c{n}", cmds)
     dp.fn("ic/col/show", [f"execute if score #ic.tgt {O} matches {n} run function mini:ic/col/c{n}" for n in range(16)])
@@ -289,7 +251,6 @@ def build(dp: Datapack):
         "function mini:ic/paint_idle",
         "function mini:ic/col/neutral",
         f"spreadplayers {ROOM.o[0] + 23.5} {ROOM.o[2] + 20.5} 2 8 under {ROOM.o[1] + FL + 3} false {PLAYERS}",
-        f"execute as {SCREENS} run " + screen({"text": "READY?", "color": "white", "bold": True}),
         "bossbar set mini:ic color white",
         'bossbar set mini:ic name {"text":"色床サバイバル","color":"aqua","bold":true}',
         "bossbar set mini:ic max 60",
@@ -353,8 +314,6 @@ def build(dp: Datapack):
                    {"text": f"{MOVE[r - 1] / 20:g}秒", "color": "white"}]
         pb.append(rr + title(IN, "title", {"text": ""}))
         pb.append(rr + title(IN, "subtitle", ["", {"text": f"ROUND {r}/{ROUNDS}  ", "color": "gold", "bold": True}, sub]))
-        pb.append(rr + f"execute as {SCREENS} run " + screen(["", {"text": "ROUND ", "color": "gold", "bold": True},
-                                                               {"text": f"{r}", "color": "yellow", "bold": True}]))
         pb.append(rr + f"scoreboard players set #ic.plen {O} {PREP[r - 1]}")
         pb.append(rr + f"scoreboard players set #ic.move {O} {MOVE[r - 1]}")
     pb += [
@@ -379,7 +338,7 @@ def build(dp: Datapack):
         f"execute store result bossbar mini:ic max run scoreboard players get #ic.move {O}",
         f"execute if score #ic.rev {O} matches 0 run bossbar set mini:ic color green",
         f"execute if score #ic.rev {O} matches 1 run bossbar set mini:ic color red",
-        'bossbar set mini:ic name {"text":"いそげ！","color":"white","bold":true}',
+        'bossbar set mini:ic name {"text":"いそげ","color":"white","bold":true}',
     ])
     dp.fn("ic/show_tick", [
         f"scoreboard players operation #ic.rem {O} = #ic.move {O}",
@@ -434,14 +393,13 @@ def build(dp: Datapack):
         f"scoreboard players set #ic.t {O} 0",
         f"title {IN} times 0 60 15",
         title(IN, "title", T["CLEAR"]),
-        title(IN, "subtitle", {"text": "5ラウンド突破", "color": "yellow", "bold": True}),
+        title(IN, "subtitle", {"text": "5ラウンド突破", "color": "white"}),
         snd(IN, "minecraft:ui.toast.challenge_complete", 1, 1),
-        f"execute as {SCREENS} run " + screen({"text": "CLEAR!", "color": "gold", "bold": True}),
         f"particle minecraft:totem_of_undying {A(23.5, FL + 4, 20.5)} 6 2 6 0.5 400 force {IN}",
         f'summon firework_rocket {A(16.5, FL + 2, 14.5)} {{LifeTime:24,FireworksItem:{{id:"minecraft:firework_rocket",Count:1b,tag:{{Fireworks:{{Explosions:[{{Type:1b,Colors:[I;16711680,65280,255],FadeColors:[I;16777215],Flicker:1b}}]}}}}}}}}',
         f'summon firework_rocket {A(30.5, FL + 2, 26.5)} {{LifeTime:28,FireworksItem:{{id:"minecraft:firework_rocket",Count:1b,tag:{{Fireworks:{{Explosions:[{{Type:4b,Colors:[I;16766720,16711935],FadeColors:[I;65535],Trail:1b}}]}}}}}}}}',
         "bossbar set mini:ic color yellow",
-        'bossbar set mini:ic name {"text":"CLEAR!","color":"gold","bold":true}',
+        'bossbar set mini:ic name {"text":"CLEAR","color":"gold","bold":true}',
     ])
     dp.fn("ic/lose_all", [
         f"scoreboard players set #ic.st {O} 3",
@@ -452,7 +410,6 @@ def build(dp: Datapack):
                                {"score": {"name": "#ic.r", "objective": O}, "color": "yellow"},
                                {"text": " で落下", "color": "red"}]),
         snd(IN, "minecraft:entity.wither.death", 0.5, 1.4),
-        f"execute as {SCREENS} run " + screen({"text": "GAME OVER", "color": "red", "bold": True}),
         "bossbar set mini:ic color red",
         'bossbar set mini:ic name {"text":"FAILED","color":"red","bold":true}',
     ])
@@ -480,5 +437,4 @@ def build(dp: Datapack):
         "function mini:ic/pick_tgt",
         "function mini:ic/paint_idle",
         "function mini:ic/col/neutral",
-        f"execute as {SCREENS} run " + screen({"text": "色床サバイバル", "color": "aqua", "bold": True}),
     ])

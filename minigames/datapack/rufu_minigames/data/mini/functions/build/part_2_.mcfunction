@@ -1,250 +1,250 @@
-setblock 20023 200 20010 dark_oak_planks
-setblock 20024 200 20010 spruce_planks
-setblock 20025 200 20010 dark_oak_planks
-setblock 20001 200 20011 spruce_planks
-setblock 20002 200 20011 dark_oak_planks
-setblock 20003 200 20011 spruce_planks
-setblock 20004 200 20011 dark_oak_planks
-setblock 20005 200 20011 spruce_planks
-setblock 20006 200 20011 dark_oak_planks
-setblock 20007 200 20011 spruce_planks
-setblock 20008 200 20011 dark_oak_planks
-setblock 20009 200 20011 spruce_planks
-setblock 20010 200 20011 dark_oak_planks
-setblock 20011 200 20011 spruce_planks
-setblock 20012 200 20011 dark_oak_planks
-setblock 20013 200 20011 spruce_planks
-setblock 20014 200 20011 dark_oak_planks
-setblock 20015 200 20011 spruce_planks
-setblock 20016 200 20011 dark_oak_planks
-setblock 20017 200 20011 spruce_planks
-setblock 20018 200 20011 dark_oak_planks
-setblock 20019 200 20011 spruce_planks
-setblock 20020 200 20011 dark_oak_planks
-setblock 20021 200 20011 spruce_planks
-setblock 20022 200 20011 dark_oak_planks
-setblock 20023 200 20011 spruce_planks
-setblock 20024 200 20011 dark_oak_planks
-setblock 20025 200 20011 spruce_planks
-setblock 20001 200 20012 dark_oak_planks
-setblock 20002 200 20012 spruce_planks
-setblock 20003 200 20012 dark_oak_planks
-setblock 20004 200 20012 spruce_planks
-setblock 20005 200 20012 dark_oak_planks
-setblock 20006 200 20012 spruce_planks
-setblock 20007 200 20012 dark_oak_planks
-setblock 20008 200 20012 spruce_planks
-setblock 20009 200 20012 dark_oak_planks
-setblock 20010 200 20012 spruce_planks
-setblock 20011 200 20012 dark_oak_planks
-setblock 20012 200 20012 spruce_planks
-setblock 20013 200 20012 dark_oak_planks
-setblock 20014 200 20012 spruce_planks
-setblock 20015 200 20012 dark_oak_planks
-setblock 20016 200 20012 spruce_planks
-setblock 20017 200 20012 dark_oak_planks
-setblock 20018 200 20012 spruce_planks
-setblock 20019 200 20012 dark_oak_planks
-setblock 20020 200 20012 spruce_planks
-setblock 20021 200 20012 dark_oak_planks
-setblock 20022 200 20012 spruce_planks
-setblock 20023 200 20012 dark_oak_planks
-setblock 20024 200 20012 spruce_planks
-setblock 20025 200 20012 dark_oak_planks
-setblock 20001 200 20013 spruce_planks
-setblock 20002 200 20013 dark_oak_planks
-setblock 20003 200 20013 spruce_planks
-setblock 20004 200 20013 dark_oak_planks
-setblock 20005 200 20013 spruce_planks
-setblock 20006 200 20013 dark_oak_planks
-setblock 20007 200 20013 spruce_planks
-setblock 20008 200 20013 dark_oak_planks
-setblock 20009 200 20013 spruce_planks
-setblock 20010 200 20013 dark_oak_planks
-setblock 20011 200 20013 spruce_planks
-setblock 20012 200 20013 dark_oak_planks
-setblock 20013 200 20013 spruce_planks
-setblock 20014 200 20013 dark_oak_planks
-setblock 20015 200 20013 spruce_planks
-setblock 20016 200 20013 dark_oak_planks
-setblock 20017 200 20013 spruce_planks
-setblock 20018 200 20013 dark_oak_planks
-setblock 20019 200 20013 spruce_planks
-setblock 20020 200 20013 dark_oak_planks
-setblock 20021 200 20013 spruce_planks
-setblock 20022 200 20013 dark_oak_planks
-setblock 20023 200 20013 spruce_planks
-setblock 20024 200 20013 dark_oak_planks
-setblock 20025 200 20013 spruce_planks
-fill 20001 200 20014 20009 200 20017 calcite
-fill 20010 200 20014 20010 200 20062 stone_bricks
-fill 20011 200 20014 20015 200 20014 polished_andesite
-fill 20016 200 20014 20016 200 20062 stone_bricks
-fill 20017 200 20014 20025 200 20017 calcite
-fill 20011 200 20015 20015 200 20015 stone_bricks
-fill 20011 200 20016 20015 200 20019 polished_andesite
-fill 20001 200 20018 20002 200 20018 calcite
-fill 20003 200 20018 20005 200 20022 moss_block
-fill 20006 200 20018 20009 200 20018 calcite
-fill 20017 200 20018 20020 200 20018 calcite
-fill 20021 200 20018 20023 200 20022 moss_block
-fill 20024 200 20018 20025 200 20018 calcite
-fill 20001 200 20019 20001 200 20062 calcite
-fill 20002 200 20019 20002 200 20021 moss_block
-fill 20006 200 20019 20006 200 20021 moss_block
-fill 20007 200 20019 20009 200 20062 calcite
-fill 20017 200 20019 20019 200 20062 calcite
-fill 20020 200 20019 20020 200 20021 moss_block
-fill 20024 200 20019 20024 200 20021 moss_block
-fill 20025 200 20019 20025 200 20062 calcite
-fill 20011 200 20020 20015 200 20020 stone_bricks
-fill 20011 200 20021 20015 200 20024 polished_andesite
-fill 20002 200 20022 20002 200 20031 calcite
-fill 20006 200 20022 20006 200 20031 calcite
-fill 20020 200 20022 20020 200 20031 calcite
-fill 20024 200 20022 20024 200 20031 calcite
-fill 20003 200 20023 20005 200 20030 calcite
-fill 20021 200 20023 20023 200 20030 calcite
-fill 20011 200 20025 20015 200 20025 stone_bricks
-fill 20011 200 20026 20015 200 20029 polished_andesite
-fill 20011 200 20030 20015 200 20030 stone_bricks
-fill 20003 200 20031 20005 200 20035 moss_block
-fill 20011 200 20031 20015 200 20034 polished_andesite
-fill 20021 200 20031 20023 200 20035 moss_block
-fill 20002 200 20032 20002 200 20034 moss_block
-fill 20006 200 20032 20006 200 20034 moss_block
-fill 20020 200 20032 20020 200 20034 moss_block
-fill 20024 200 20032 20024 200 20034 moss_block
-fill 20002 200 20035 20002 200 20045 calcite
-fill 20006 200 20035 20006 200 20045 calcite
-fill 20011 200 20035 20015 200 20035 stone_bricks
-fill 20020 200 20035 20020 200 20045 calcite
-fill 20024 200 20035 20024 200 20045 calcite
-fill 20003 200 20036 20005 200 20044 calcite
-fill 20011 200 20036 20015 200 20039 polished_andesite
-fill 20021 200 20036 20023 200 20044 calcite
-fill 20011 200 20040 20015 200 20040 stone_bricks
-fill 20011 200 20041 20015 200 20044 polished_andesite
-fill 20003 200 20045 20005 200 20049 moss_block
-fill 20011 200 20045 20015 200 20045 stone_bricks
-fill 20021 200 20045 20023 200 20049 moss_block
-fill 20002 200 20046 20002 200 20048 moss_block
-fill 20006 200 20046 20006 200 20048 moss_block
-fill 20011 200 20046 20015 200 20049 polished_andesite
-fill 20020 200 20046 20020 200 20048 moss_block
-fill 20024 200 20046 20024 200 20048 moss_block
-fill 20002 200 20049 20002 200 20057 calcite
-fill 20006 200 20049 20006 200 20057 calcite
-fill 20020 200 20049 20020 200 20057 calcite
-fill 20024 200 20049 20024 200 20057 calcite
-fill 20003 200 20050 20005 200 20056 calcite
-fill 20011 200 20050 20015 200 20050 stone_bricks
-fill 20021 200 20050 20023 200 20056 calcite
-fill 20011 200 20051 20015 200 20054 polished_andesite
-fill 20011 200 20055 20015 200 20055 stone_bricks
-fill 20011 200 20056 20015 200 20059 polished_andesite
-fill 20003 200 20057 20005 200 20061 moss_block
-fill 20021 200 20057 20023 200 20061 moss_block
-fill 20002 200 20058 20002 200 20060 moss_block
-fill 20006 200 20058 20006 200 20060 moss_block
-fill 20020 200 20058 20020 200 20060 moss_block
-fill 20024 200 20058 20024 200 20060 moss_block
-fill 20011 200 20060 20015 200 20060 stone_bricks
-fill 20002 200 20061 20002 200 20062 calcite
-fill 20006 200 20061 20006 200 20062 calcite
-fill 20011 200 20061 20015 200 20062 polished_andesite
-fill 20020 200 20061 20020 200 20062 calcite
-fill 20024 200 20061 20024 200 20062 calcite
-fill 20003 200 20062 20005 200 20062 calcite
-fill 20021 200 20062 20023 200 20062 calcite
-fill 20001 200 20063 20025 200 20080 dark_oak_planks
-fill 20000 201 20000 20000 219 20000 dark_oak_log[axis=y]
-fill 20001 201 20000 20005 201 20000 dark_oak_planks
-fill 20006 201 20000 20006 219 20000 dark_oak_log[axis=y]
-fill 20007 201 20000 20011 201 20000 dark_oak_planks
-fill 20012 201 20000 20012 219 20000 dark_oak_log[axis=y]
-fill 20013 201 20000 20017 201 20000 dark_oak_planks
-fill 20018 201 20000 20018 219 20000 dark_oak_log[axis=y]
-fill 20019 201 20000 20023 201 20000 dark_oak_planks
-fill 20024 201 20000 20024 219 20000 dark_oak_log[axis=y]
-setblock 20025 201 20000 dark_oak_planks
-fill 20026 201 20000 20026 219 20000 dark_oak_log[axis=y]
-fill 20000 201 20001 20000 201 20005 dark_oak_planks
-fill 20026 201 20001 20026 201 20005 dark_oak_planks
-fill 20011 201 20002 20015 201 20012 red_carpet
-fill 20000 201 20006 20000 219 20006 dark_oak_log[axis=y]
-fill 20026 201 20006 20026 219 20006 dark_oak_log[axis=y]
-fill 20000 201 20007 20000 201 20011 dark_oak_planks
-fill 20026 201 20007 20026 201 20011 dark_oak_planks
-fill 20000 201 20012 20000 219 20012 dark_oak_log[axis=y]
-fill 20026 201 20012 20026 219 20012 dark_oak_log[axis=y]
-fill 20000 201 20013 20000 201 20017 dark_oak_planks
-fill 20026 201 20013 20026 201 20017 dark_oak_planks
-setblock 20001 201 20014 red_carpet
-setblock 20002 201 20014 white_carpet
-setblock 20003 201 20014 red_carpet
-setblock 20004 201 20014 white_carpet
-setblock 20005 201 20014 red_carpet
-setblock 20006 201 20014 white_carpet
-setblock 20007 201 20014 red_carpet
-setblock 20008 201 20014 white_carpet
-setblock 20009 201 20014 red_carpet
-setblock 20010 201 20014 white_carpet
-setblock 20011 201 20014 red_carpet
-setblock 20012 201 20014 white_carpet
-setblock 20013 201 20014 red_carpet
-setblock 20014 201 20014 white_carpet
-setblock 20015 201 20014 red_carpet
-setblock 20016 201 20014 white_carpet
-setblock 20017 201 20014 red_carpet
-setblock 20018 201 20014 white_carpet
-setblock 20019 201 20014 red_carpet
-setblock 20020 201 20014 white_carpet
-setblock 20021 201 20014 red_carpet
-setblock 20022 201 20014 white_carpet
-setblock 20023 201 20014 red_carpet
-setblock 20024 201 20014 white_carpet
-setblock 20025 201 20014 red_carpet
-fill 20000 201 20018 20000 219 20018 dark_oak_log[axis=y]
-fill 20005 201 20018 20005 201 20022 pink_petals[facing=north,flower_amount=4]
-setblock 20007 201 20018 polished_andesite
-setblock 20019 201 20018 polished_andesite
-fill 20023 201 20018 20023 201 20022 pink_petals[facing=north,flower_amount=4]
-fill 20026 201 20018 20026 219 20018 dark_oak_log[axis=y]
-fill 20000 201 20019 20000 201 20023 dark_oak_planks
-fill 20002 201 20019 20002 201 20021 pink_petals[facing=north,flower_amount=4]
-fill 20020 201 20019 20020 201 20021 pink_petals[facing=north,flower_amount=4]
-fill 20026 201 20019 20026 201 20023 dark_oak_planks
-fill 20004 201 20020 20004 205 20020 cherry_log[axis=y]
-fill 20022 201 20020 20022 205 20020 cherry_log[axis=y]
-fill 20000 201 20024 20000 219 20024 dark_oak_log[axis=y]
-fill 20026 201 20024 20026 219 20024 dark_oak_log[axis=y]
-fill 20000 201 20025 20000 201 20029 dark_oak_planks
-fill 20026 201 20025 20026 201 20029 dark_oak_planks
-setblock 20008 201 20026 polished_blackstone
-setblock 20018 201 20026 polished_blackstone
-fill 20000 201 20030 20000 219 20030 dark_oak_log[axis=y]
-fill 20026 201 20030 20026 219 20030 dark_oak_log[axis=y]
-fill 20000 201 20031 20000 201 20035 dark_oak_planks
-fill 20004 201 20031 20004 201 20032 pink_petals[facing=north,flower_amount=4]
-setblock 20007 201 20031 polished_andesite
-setblock 20019 201 20031 polished_andesite
-fill 20022 201 20031 20022 201 20032 pink_petals[facing=north,flower_amount=4]
-fill 20026 201 20031 20026 201 20035 dark_oak_planks
-fill 20004 201 20033 20004 205 20033 cherry_log[axis=y]
-fill 20022 201 20033 20022 205 20033 cherry_log[axis=y]
-fill 20004 201 20034 20004 201 20035 pink_petals[facing=north,flower_amount=4]
-fill 20022 201 20034 20022 201 20035 pink_petals[facing=north,flower_amount=4]
-fill 20000 201 20036 20000 219 20036 dark_oak_log[axis=y]
-setblock 20007 201 20036 polished_andesite
-setblock 20019 201 20036 polished_andesite
-fill 20026 201 20036 20026 219 20036 dark_oak_log[axis=y]
-fill 20000 201 20037 20000 201 20041 dark_oak_planks
-fill 20026 201 20037 20026 201 20041 dark_oak_planks
-setblock 20008 201 20040 polished_blackstone
-setblock 20018 201 20040 polished_blackstone
-fill 20000 201 20042 20000 219 20042 dark_oak_log[axis=y]
-fill 20026 201 20042 20026 219 20042 dark_oak_log[axis=y]
-fill 20000 201 20043 20000 201 20047 dark_oak_planks
-fill 20026 201 20043 20026 201 20047 dark_oak_planks
-fill 20005 201 20045 20005 201 20049 pink_petals[facing=north,flower_amount=4]
+fill 20026 208 20067 20026 208 20071 stripped_spruce_log[axis=z]
+fill 20000 208 20073 20000 208 20077 stripped_spruce_log[axis=z]
+fill 20026 208 20073 20026 208 20077 stripped_spruce_log[axis=z]
+fill 20000 208 20079 20000 208 20080 stripped_spruce_log[axis=z]
+fill 20026 208 20079 20026 208 20080 stripped_spruce_log[axis=z]
+fill 20001 208 20080 20005 208 20080 stripped_spruce_log[axis=x]
+fill 20007 208 20080 20011 208 20080 stripped_spruce_log[axis=x]
+fill 20013 208 20080 20017 208 20080 stripped_spruce_log[axis=x]
+fill 20019 208 20080 20023 208 20080 stripped_spruce_log[axis=x]
+setblock 20025 208 20080 stripped_spruce_log[axis=x]
+fill 20001 209 20000 20005 213 20000 white_concrete
+fill 20007 209 20000 20011 213 20000 white_concrete
+fill 20013 209 20000 20017 213 20000 white_concrete
+fill 20019 209 20000 20023 213 20000 white_concrete
+fill 20025 209 20000 20025 213 20000 white_concrete
+fill 20000 209 20001 20000 213 20005 white_concrete
+fill 20026 209 20001 20026 213 20005 white_concrete
+fill 20000 209 20007 20000 213 20011 white_concrete
+fill 20026 209 20007 20026 213 20011 white_concrete
+fill 20000 209 20013 20000 213 20017 white_concrete
+fill 20026 209 20013 20026 213 20017 white_concrete
+fill 20000 209 20019 20000 213 20023 white_concrete
+fill 20026 209 20019 20026 213 20023 white_concrete
+fill 20000 209 20025 20000 213 20029 white_concrete
+fill 20026 209 20025 20026 213 20029 white_concrete
+fill 20000 209 20031 20000 213 20035 white_concrete
+fill 20026 209 20031 20026 213 20035 white_concrete
+fill 20000 209 20037 20000 213 20041 white_concrete
+fill 20026 209 20037 20026 213 20041 white_concrete
+fill 20000 209 20043 20000 213 20047 white_concrete
+fill 20026 209 20043 20026 213 20047 white_concrete
+fill 20000 209 20049 20000 213 20053 white_concrete
+fill 20026 209 20049 20026 213 20053 white_concrete
+fill 20000 209 20055 20000 213 20059 white_concrete
+fill 20026 209 20055 20026 213 20059 white_concrete
+fill 20000 209 20061 20000 213 20065 white_concrete
+fill 20026 209 20061 20026 213 20065 white_concrete
+fill 20000 209 20067 20000 213 20071 white_concrete
+fill 20026 209 20067 20026 213 20071 white_concrete
+fill 20000 209 20073 20000 213 20077 white_concrete
+fill 20026 209 20073 20026 213 20077 white_concrete
+fill 20000 209 20079 20000 213 20080 white_concrete
+fill 20026 209 20079 20026 213 20080 white_concrete
+fill 20001 209 20080 20005 213 20080 white_concrete
+fill 20007 209 20080 20011 213 20080 white_concrete
+fill 20013 209 20080 20017 213 20080 white_concrete
+fill 20019 209 20080 20023 213 20080 white_concrete
+fill 20025 209 20080 20025 213 20080 white_concrete
+fill 20006 210 20028 20007 210 20028 red_concrete
+fill 20009 210 20028 20017 210 20028 red_concrete
+fill 20019 210 20028 20020 210 20028 red_concrete
+fill 20006 210 20044 20007 210 20044 red_concrete
+fill 20009 210 20044 20017 210 20044 red_concrete
+fill 20019 210 20044 20020 210 20044 red_concrete
+fill 20005 211 20028 20021 211 20028 black_concrete
+fill 20005 211 20044 20021 211 20044 black_concrete
+fill 20011 211 20077 20011 212 20077 gold_block
+fill 20015 211 20077 20015 212 20077 gold_block
+fill 20012 212 20077 20014 212 20077 gold_block
+fill 20005 213 20077 20009 213 20077 black_concrete
+fill 20011 213 20077 20015 213 20077 black_concrete
+fill 20017 213 20077 20021 213 20077 black_concrete
+fill 20001 214 20000 20005 214 20000 stripped_spruce_log[axis=x]
+fill 20007 214 20000 20011 214 20000 stripped_spruce_log[axis=x]
+fill 20013 214 20000 20017 214 20000 stripped_spruce_log[axis=x]
+fill 20019 214 20000 20023 214 20000 stripped_spruce_log[axis=x]
+setblock 20025 214 20000 stripped_spruce_log[axis=x]
+fill 20000 214 20001 20000 214 20005 stripped_spruce_log[axis=z]
+fill 20026 214 20001 20026 214 20005 stripped_spruce_log[axis=z]
+setblock 20003 214 20003 light[level=15]
+setblock 20008 214 20003 light[level=15]
+setblock 20013 214 20003 light[level=15]
+setblock 20018 214 20003 light[level=15]
+setblock 20023 214 20003 light[level=15]
+fill 20000 214 20007 20000 214 20011 stripped_spruce_log[axis=z]
+fill 20026 214 20007 20026 214 20011 stripped_spruce_log[axis=z]
+setblock 20003 214 20008 light[level=15]
+setblock 20008 214 20008 light[level=15]
+setblock 20013 214 20008 light[level=15]
+setblock 20018 214 20008 light[level=15]
+setblock 20023 214 20008 light[level=15]
+fill 20000 214 20013 20000 214 20017 stripped_spruce_log[axis=z]
+setblock 20003 214 20013 light[level=15]
+setblock 20008 214 20013 light[level=15]
+setblock 20013 214 20013 light[level=15]
+setblock 20018 214 20013 light[level=15]
+setblock 20023 214 20013 light[level=15]
+fill 20026 214 20013 20026 214 20017 stripped_spruce_log[axis=z]
+setblock 20003 214 20018 light[level=15]
+setblock 20008 214 20018 light[level=15]
+setblock 20013 214 20018 light[level=15]
+setblock 20018 214 20018 light[level=15]
+setblock 20023 214 20018 light[level=15]
+fill 20000 214 20019 20000 214 20023 stripped_spruce_log[axis=z]
+fill 20026 214 20019 20026 214 20023 stripped_spruce_log[axis=z]
+setblock 20003 214 20023 light[level=15]
+setblock 20008 214 20023 light[level=15]
+setblock 20013 214 20023 light[level=15]
+setblock 20018 214 20023 light[level=15]
+setblock 20023 214 20023 light[level=15]
+fill 20000 214 20025 20000 214 20029 stripped_spruce_log[axis=z]
+fill 20026 214 20025 20026 214 20029 stripped_spruce_log[axis=z]
+setblock 20003 214 20028 light[level=15]
+setblock 20008 214 20028 light[level=15]
+setblock 20013 214 20028 light[level=15]
+setblock 20018 214 20028 light[level=15]
+setblock 20023 214 20028 light[level=15]
+fill 20000 214 20031 20000 214 20035 stripped_spruce_log[axis=z]
+fill 20026 214 20031 20026 214 20035 stripped_spruce_log[axis=z]
+setblock 20003 214 20033 light[level=15]
+setblock 20008 214 20033 light[level=15]
+setblock 20013 214 20033 light[level=15]
+setblock 20018 214 20033 light[level=15]
+setblock 20023 214 20033 light[level=15]
+fill 20000 214 20037 20000 214 20041 stripped_spruce_log[axis=z]
+fill 20026 214 20037 20026 214 20041 stripped_spruce_log[axis=z]
+setblock 20003 214 20038 light[level=15]
+setblock 20008 214 20038 light[level=15]
+setblock 20013 214 20038 light[level=15]
+setblock 20018 214 20038 light[level=15]
+setblock 20023 214 20038 light[level=15]
+fill 20000 214 20043 20000 214 20047 stripped_spruce_log[axis=z]
+setblock 20003 214 20043 light[level=15]
+setblock 20008 214 20043 light[level=15]
+setblock 20013 214 20043 light[level=15]
+setblock 20018 214 20043 light[level=15]
+setblock 20023 214 20043 light[level=15]
+fill 20026 214 20043 20026 214 20047 stripped_spruce_log[axis=z]
+setblock 20003 214 20048 light[level=15]
+setblock 20008 214 20048 light[level=15]
+setblock 20013 214 20048 light[level=15]
+setblock 20018 214 20048 light[level=15]
+setblock 20023 214 20048 light[level=15]
+fill 20000 214 20049 20000 214 20053 stripped_spruce_log[axis=z]
+fill 20026 214 20049 20026 214 20053 stripped_spruce_log[axis=z]
+setblock 20003 214 20053 light[level=15]
+setblock 20008 214 20053 light[level=15]
+setblock 20013 214 20053 light[level=15]
+setblock 20018 214 20053 light[level=15]
+setblock 20023 214 20053 light[level=15]
+fill 20000 214 20055 20000 214 20059 stripped_spruce_log[axis=z]
+fill 20026 214 20055 20026 214 20059 stripped_spruce_log[axis=z]
+setblock 20003 214 20058 light[level=15]
+setblock 20008 214 20058 light[level=15]
+setblock 20013 214 20058 light[level=15]
+setblock 20018 214 20058 light[level=15]
+setblock 20023 214 20058 light[level=15]
+fill 20000 214 20061 20000 214 20065 stripped_spruce_log[axis=z]
+fill 20026 214 20061 20026 214 20065 stripped_spruce_log[axis=z]
+setblock 20003 214 20063 light[level=15]
+setblock 20008 214 20063 light[level=15]
+setblock 20013 214 20063 light[level=15]
+setblock 20018 214 20063 light[level=15]
+setblock 20023 214 20063 light[level=15]
+fill 20000 214 20067 20000 214 20071 stripped_spruce_log[axis=z]
+fill 20026 214 20067 20026 214 20071 stripped_spruce_log[axis=z]
+setblock 20003 214 20068 light[level=15]
+setblock 20008 214 20068 light[level=15]
+setblock 20013 214 20068 light[level=15]
+setblock 20018 214 20068 light[level=15]
+setblock 20023 214 20068 light[level=15]
+fill 20000 214 20073 20000 214 20077 stripped_spruce_log[axis=z]
+setblock 20003 214 20073 light[level=15]
+setblock 20008 214 20073 light[level=15]
+setblock 20013 214 20073 light[level=15]
+setblock 20018 214 20073 light[level=15]
+setblock 20023 214 20073 light[level=15]
+fill 20026 214 20073 20026 214 20077 stripped_spruce_log[axis=z]
+fill 20000 214 20079 20000 214 20080 stripped_spruce_log[axis=z]
+fill 20026 214 20079 20026 214 20080 stripped_spruce_log[axis=z]
+fill 20001 214 20080 20005 214 20080 stripped_spruce_log[axis=x]
+fill 20007 214 20080 20011 214 20080 stripped_spruce_log[axis=x]
+fill 20013 214 20080 20017 214 20080 stripped_spruce_log[axis=x]
+fill 20019 214 20080 20023 214 20080 stripped_spruce_log[axis=x]
+setblock 20025 214 20080 stripped_spruce_log[axis=x]
+fill 20001 215 20000 20005 220 20000 dark_oak_planks
+fill 20007 215 20000 20011 220 20000 dark_oak_planks
+fill 20013 215 20000 20017 220 20000 dark_oak_planks
+fill 20019 215 20000 20023 220 20000 dark_oak_planks
+fill 20025 215 20000 20025 220 20000 dark_oak_planks
+fill 20000 215 20001 20000 220 20005 dark_oak_planks
+fill 20026 215 20001 20026 220 20005 dark_oak_planks
+fill 20000 215 20007 20000 220 20011 dark_oak_planks
+fill 20026 215 20007 20026 220 20011 dark_oak_planks
+fill 20000 215 20013 20000 220 20017 dark_oak_planks
+fill 20026 215 20013 20026 220 20017 dark_oak_planks
+fill 20000 215 20019 20000 220 20023 dark_oak_planks
+fill 20026 215 20019 20026 220 20023 dark_oak_planks
+fill 20000 215 20025 20000 220 20029 dark_oak_planks
+fill 20026 215 20025 20026 220 20029 dark_oak_planks
+fill 20000 215 20031 20000 220 20035 dark_oak_planks
+fill 20026 215 20031 20026 220 20035 dark_oak_planks
+fill 20000 215 20037 20000 220 20041 dark_oak_planks
+fill 20026 215 20037 20026 220 20041 dark_oak_planks
+fill 20000 215 20043 20000 220 20047 dark_oak_planks
+fill 20026 215 20043 20026 220 20047 dark_oak_planks
+fill 20000 215 20049 20000 220 20053 dark_oak_planks
+fill 20026 215 20049 20026 220 20053 dark_oak_planks
+fill 20000 215 20055 20000 220 20059 dark_oak_planks
+fill 20026 215 20055 20026 220 20059 dark_oak_planks
+fill 20000 215 20061 20000 220 20065 dark_oak_planks
+fill 20026 215 20061 20026 220 20065 dark_oak_planks
+fill 20000 215 20067 20000 220 20071 dark_oak_planks
+fill 20026 215 20067 20026 220 20071 dark_oak_planks
+fill 20000 215 20073 20000 220 20077 dark_oak_planks
+fill 20026 215 20073 20026 220 20077 dark_oak_planks
+fill 20000 215 20079 20000 220 20080 dark_oak_planks
+fill 20026 215 20079 20026 220 20080 dark_oak_planks
+fill 20001 215 20080 20005 220 20080 dark_oak_planks
+fill 20007 215 20080 20011 220 20080 dark_oak_planks
+fill 20013 215 20080 20017 220 20080 dark_oak_planks
+fill 20019 215 20080 20023 220 20080 dark_oak_planks
+fill 20025 215 20080 20025 220 20080 dark_oak_planks
+setblock 20006 217 20003 lantern[hanging=true]
+setblock 20020 217 20003 lantern[hanging=true]
+setblock 20006 217 20009 lantern[hanging=true]
+setblock 20020 217 20009 lantern[hanging=true]
+setblock 20006 217 20015 lantern[hanging=true]
+setblock 20020 217 20015 lantern[hanging=true]
+setblock 20006 217 20021 lantern[hanging=true]
+setblock 20020 217 20021 lantern[hanging=true]
+setblock 20006 217 20027 lantern[hanging=true]
+setblock 20020 217 20027 lantern[hanging=true]
+setblock 20006 217 20033 lantern[hanging=true]
+setblock 20020 217 20033 lantern[hanging=true]
+setblock 20006 217 20039 lantern[hanging=true]
+setblock 20020 217 20039 lantern[hanging=true]
+setblock 20006 217 20045 lantern[hanging=true]
+setblock 20020 217 20045 lantern[hanging=true]
+setblock 20006 217 20051 lantern[hanging=true]
+setblock 20020 217 20051 lantern[hanging=true]
+setblock 20006 217 20057 lantern[hanging=true]
+setblock 20020 217 20057 lantern[hanging=true]
+setblock 20006 217 20063 lantern[hanging=true]
+setblock 20020 217 20063 lantern[hanging=true]
+setblock 20006 217 20069 lantern[hanging=true]
+setblock 20020 217 20069 lantern[hanging=true]
+setblock 20006 217 20075 lantern[hanging=true]
+setblock 20020 217 20075 lantern[hanging=true]
+setblock 20006 218 20003 chain[axis=y]
+setblock 20020 218 20003 chain[axis=y]
+setblock 20006 218 20009 chain[axis=y]
+setblock 20020 218 20009 chain[axis=y]
+setblock 20006 218 20015 chain[axis=y]
+setblock 20020 218 20015 chain[axis=y]
+setblock 20006 218 20021 chain[axis=y]
+setblock 20020 218 20021 chain[axis=y]
+setblock 20006 218 20027 chain[axis=y]
+setblock 20020 218 20027 chain[axis=y]
+setblock 20006 218 20033 chain[axis=y]

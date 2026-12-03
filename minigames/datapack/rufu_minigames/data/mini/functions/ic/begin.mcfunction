@@ -9,7 +9,6 @@ function mini:ic/pick_tgt
 function mini:ic/paint_idle
 function mini:ic/col/neutral
 spreadplayers 20023.5 20220.5 2 8 under 217 false @a[tag=mini.ic.p]
-execute as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'{"text":"READY?","color":"white","bold":true}'}
 bossbar set mini:ic color white
 bossbar set mini:ic name {"text":"色床サバイバル","color":"aqua","bold":true}
 bossbar set mini:ic max 60

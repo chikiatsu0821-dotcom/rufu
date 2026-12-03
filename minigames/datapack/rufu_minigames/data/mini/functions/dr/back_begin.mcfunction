@@ -11,4 +11,4 @@ execute as @e[type=block_display,tag=mini.dr.oni] run data merge entity @s {Glow
 execute as @e[type=block_display,tag=mini.dr.pupil] run data remove entity @s brightness
 execute as @a[tag=mini.in_dr] at @s run playsound minecraft:entity.player.attack.sweep master @s ~ ~ ~ 0.8 0.8
 title @a[tag=mini.in_dr] title {"text":""}
-title @a[tag=mini.in_dr] subtitle {"text":"…","color":"gray"}
+title @a[tag=mini.in_dr] subtitle {"text":""}

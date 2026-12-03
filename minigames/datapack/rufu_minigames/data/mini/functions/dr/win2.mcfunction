@@ -22,14 +22,14 @@ execute as @e[type=block_display,tag=mini.dr.browR] run data merge entity @s {st
 execute as @e[type=block_display,tag=mini.dr.oni] run data merge entity @s {Glowing:0b}
 execute as @e[type=block_display,tag=mini.dr.pupil] run data remove entity @s brightness
 title @a[tag=mini.in_dr] times 0 60 15
-title @a[tag=mini.in_dr] title {"text":"CLEAR!","color":"gold","bold":true}
+title @a[tag=mini.in_dr] title {"text":"CLEAR","color":"gold","bold":true}
 execute if score #dr.c mini matches 10.. run title @a[tag=mini.in_dr] subtitle ["",{"text":"タイム ","color":"white"},{"score":{"name":"#dr.s","objective":"mini"},"color":"yellow","bold":true},{"text":".","color":"yellow","bold":true},{"score":{"name":"#dr.c","objective":"mini"},"color":"yellow","bold":true},{"text":" 秒","color":"white"}]
 execute if score #dr.c mini matches ..9 run title @a[tag=mini.in_dr] subtitle ["",{"text":"タイム ","color":"white"},{"score":{"name":"#dr.s","objective":"mini"},"color":"yellow","bold":true},{"text":".0","color":"yellow","bold":true},{"score":{"name":"#dr.c","objective":"mini"},"color":"yellow","bold":true},{"text":" 秒","color":"white"}]
-execute if score #dr.pb mini matches 1 run tellraw @a[tag=mini.in_dr] ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"★ ベスト更新","color":"gold","bold":true}]
+execute if score #dr.pb mini matches 1 run tellraw @a[tag=mini.in_dr] ["",{"text":"ミニゲーム: ","color":"gray"},{"text":"ベスト更新","color":"gold"}]
 execute as @a[tag=mini.in_dr] at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 1 1
 execute as @a[tag=mini.in_dr] at @s run playsound minecraft:block.note_block.basedrum master @s ~ ~ ~ 1 0.7
 particle minecraft:totem_of_undying 20013.5 205 20072.5 2 3 2 0.6 300 force @a[tag=mini.in_dr]
 summon firework_rocket 20009.5 203 20070.5 {LifeTime:22,FireworksItem:{id:"minecraft:firework_rocket",Count:1b,tag:{Fireworks:{Explosions:[{Type:1b,Colors:[I;16711680,16766720],FadeColors:[I;16777215],Flicker:1b}]}}}}
 summon firework_rocket 20017.5 203 20070.5 {LifeTime:26,FireworksItem:{id:"minecraft:firework_rocket",Count:1b,tag:{Fireworks:{Explosions:[{Type:4b,Colors:[I;16766720,16777215],FadeColors:[I;16711680],Trail:1b}]}}}}
 bossbar set mini:dr color green
-bossbar set mini:dr name {"text":"CLEAR!","color":"gold","bold":true}
+bossbar set mini:dr name {"text":"CLEAR","color":"gold","bold":true}
