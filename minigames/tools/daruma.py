@@ -279,24 +279,24 @@ def build(dp: Datapack):
         *oni_summon(),
         interaction(A(13.5, 2, 72.5), ["mini", "mini.dr", "mini.dr.hit"], 5, 6.5),
         text_display(A(13.5, 9.6, 72.5), {"text": "鬼", "color": "red", "bold": True}, ["mini", "mini.dr",
-                     "mini.dr.label"], scale=2.0, bg=0x00000000, billboard="center"),
+                     "mini.dr.label"], 180, scale=2.0, bg=0x00000000),
         # ロビー
-        text_display(A(2.2, 2.2, 7.5), rules, ["mini", "mini.dr"], scale=0.9, line_width=230),
+        text_display(A(2.2, 2.2, 7.5), rules, ["mini", "mini.dr"], -90, scale=0.9, line_width=230),
         text_display(A(24.3, 2.2, 7.5), ["", {"text": "▶ スタート\n", "color": "green", "bold": True},
                                          {"text": "右クリック", "color": "gray"}],
-                     ["mini", "mini.dr", "mini.dr.startlbl"], scale=1.3, bg=0xC0003010),
+                     ["mini", "mini.dr", "mini.dr.startlbl"], 90, scale=1.3, bg=0xC0003010),
         interaction(A(24.3, 1, 7.5), ["mini", "mini.dr", "mini.dr.start"], 1.6, 3),
         text_display(A(13.5, 2.4, 1.5), ["", {"text": "◀ もどる\n", "color": "yellow", "bold": True},
                                          {"text": "右クリック", "color": "gray"}],
-                     ["mini", "mini.dr"], scale=1.1, bg=0xC0302000),
+                     ["mini", "mini.dr"], 0, scale=1.1, bg=0xC0302000),
         interaction(A(13.5, 1, 1.6), ["mini", "mini.dr", "mini.dr.back"], 2, 2.8),
         text_display(A(13.5, 13, 14), {"text": "だるまさんがころんだ", "color": "gold", "bold": True},
-                     ["mini", "mini.dr"], scale=3.0, bg=0x00000000, billboard="center"),
+                     ["mini", "mini.dr"], 180, scale=3.0, bg=0x00000000),
     ]
     for z, m in ((29, 40), (39, 30), (49, 20), (59, 10)):
         for x in (3.5, 23.5):
             spawn.append(text_display(A(x, 2.6, z + 0.5), {"text": f"あと {m}m", "color": "white", "bold": True},
-                                      ["mini", "mini.dr"], scale=1.4, bg=0x60000000))
+                                      ["mini", "mini.dr"], 180, scale=1.4, bg=0x60000000))
     # 乱数プール（sort=random で1つ選ぶ）
     for pool, vals in (("T", CHANT_T), ("S", STOPS), ("F", FEINTS), ("W", WATCH)):
         for val in vals:

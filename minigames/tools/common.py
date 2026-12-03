@@ -14,11 +14,10 @@ def snd(sel, sound, vol=1.0, pitch=1.0):
     return f"execute as {sel} at @s run playsound {sound} master @s ~ ~ ~ {vol} {pitch}"
 
 
-def text_display(pos, comp, tags, scale=1.0, bg=0x80000000, line_width=200, billboard="vertical",
-                 extra=""):
-    """text_display を召喚するコマンド"""
+def text_display(pos, comp, tags, yaw, scale=1.0, bg=0x80000000, line_width=200, extra=""):
+    """text_display（向き固定）。yaw は読む人がいる方向：0=南(+Z) / 180=北(-Z) / 90=西(-X) / -90=東(+X)"""
     b = bg - (1 << 32) if bg >= (1 << 31) else bg
-    nbt = (f"{{Tags:[{','.join(chr(34) + t + chr(34) for t in tags)}],billboard:\"{billboard}\","
+    nbt = (f"{{Tags:[{','.join(chr(34) + t + chr(34) for t in tags)}],billboard:\"fixed\",Rotation:[{yaw}f,0f],"
            f"text:{snbt_str(jtext(comp))},background:{b},line_width:{line_width},"
            f"transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],"
            f"translation:[0f,0f,0f],scale:[{scale}f,{scale}f,{scale}f]}}{extra}}}")

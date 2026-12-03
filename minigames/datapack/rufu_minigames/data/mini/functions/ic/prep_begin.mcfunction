@@ -4,22 +4,22 @@ function mini:ic/pick_tgt
 scoreboard players set #ic.rev mini 0
 execute if score #ic.r mini matches 1 run function mini:ic/paint_r1
 execute if score #ic.r mini matches 1 run title @a[tag=mini.in_ic] title {"text":""}
-execute if score #ic.r mini matches 1 run title @a[tag=mini.in_ic] subtitle ["",{"text":"ROUND 1/5  ","color":"gold","bold":true},{"text":"3秒","color":"white"}]
+execute if score #ic.r mini matches 1 run title @a[tag=mini.in_ic] subtitle ["",{"text":"ROUND 1/5  ","color":"gold","bold":true},{"text":"2.5秒","color":"white"}]
 execute if score #ic.r mini matches 1 run execute as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'["",{"text":"ROUND ","color":"gold","bold":true},{"text":"1","color":"yellow","bold":true}]'}
 execute if score #ic.r mini matches 1 run scoreboard players set #ic.plen mini 30
-execute if score #ic.r mini matches 1 run scoreboard players set #ic.move mini 60
+execute if score #ic.r mini matches 1 run scoreboard players set #ic.move mini 50
 execute if score #ic.r mini matches 2 run function mini:ic/paint_r2
 execute if score #ic.r mini matches 2 run title @a[tag=mini.in_ic] title {"text":""}
-execute if score #ic.r mini matches 2 run title @a[tag=mini.in_ic] subtitle ["",{"text":"ROUND 2/5  ","color":"gold","bold":true},{"text":"2.5秒","color":"white"}]
+execute if score #ic.r mini matches 2 run title @a[tag=mini.in_ic] subtitle ["",{"text":"ROUND 2/5  ","color":"gold","bold":true},{"text":"2秒","color":"white"}]
 execute if score #ic.r mini matches 2 run execute as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'["",{"text":"ROUND ","color":"gold","bold":true},{"text":"2","color":"yellow","bold":true}]'}
 execute if score #ic.r mini matches 2 run scoreboard players set #ic.plen mini 25
-execute if score #ic.r mini matches 2 run scoreboard players set #ic.move mini 50
+execute if score #ic.r mini matches 2 run scoreboard players set #ic.move mini 40
 execute if score #ic.r mini matches 3 run function mini:ic/paint_r3
 execute if score #ic.r mini matches 3 run title @a[tag=mini.in_ic] title {"text":""}
-execute if score #ic.r mini matches 3 run title @a[tag=mini.in_ic] subtitle ["",{"text":"ROUND 3/5  ","color":"gold","bold":true},{"text":"2秒","color":"white"}]
+execute if score #ic.r mini matches 3 run title @a[tag=mini.in_ic] subtitle ["",{"text":"ROUND 3/5  ","color":"gold","bold":true},{"text":"1.75秒","color":"white"}]
 execute if score #ic.r mini matches 3 run execute as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'["",{"text":"ROUND ","color":"gold","bold":true},{"text":"3","color":"yellow","bold":true}]'}
 execute if score #ic.r mini matches 3 run scoreboard players set #ic.plen mini 25
-execute if score #ic.r mini matches 3 run scoreboard players set #ic.move mini 40
+execute if score #ic.r mini matches 3 run scoreboard players set #ic.move mini 35
 execute if score #ic.r mini matches 4 run scoreboard players set #ic.rev mini 1
 execute if score #ic.r mini matches 4 run function mini:ic/paint_r4
 execute if score #ic.r mini matches 4 run title @a[tag=mini.in_ic] title {"text":""}

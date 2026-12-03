@@ -13,10 +13,10 @@ OUT_Y = (ROOM.o[1] + FL) * 100 + 50    # これより下に落ちたらアウト
 
 # ---- 難易度
 ROUNDS = 5
-MOVE = [60, 50, 40, 30, 20]            # 色が出てから床が消えるまで（tick）
+MOVE = [50, 40, 35, 30, 20]            # 色が出てから床が消えるまで（tick）
 PREP = [30, 25, 25, 70, 30]            # ラウンド開始の間（4 は逆ルール説明があるので長め）
-TARGET_TILES = [6, 5, 4, 37, 41]       # 指定色のタイル数（4,5 は逆ルール＝指定色が消える）
-# 逆ルールの時、指定色以外のタイルには「似た色」だけを使う（見分けにくくする）
+TARGET_TILES = [5, 4, 4, 38, 42]       # 指定色のタイル数（4,5 は逆ルール＝指定色が消える）
+# 指定色以外のタイルは「似た色」だけを使う（全ラウンド。見分けにくくする）
 SIMILAR = {
     "white": ["light_gray", "pink", "light_blue"], "orange": ["red", "yellow", "brown"],
     "magenta": ["purple", "pink", "red"], "light_blue": ["cyan", "blue", "white"],
@@ -141,21 +141,22 @@ def build(dp: Datapack):
              {"text": "5ラウンド耐えたらクリア", "color": "yellow", "bold": True}]
     spawn = [
         "kill @e[tag=mini.ic]",
-        text_display(A(8.5, 19.6, 44.5), rules, ["mini", "mini.ic"], scale=0.9, line_width=230),
+        text_display(A(8.5, 19.6, 44.5), rules, ["mini", "mini.ic"], -90, scale=0.9, line_width=230),
         text_display(A(38.5, 19.4, 44.5), ["", {"text": "▶ スタート\n", "color": "green", "bold": True},
                                            {"text": "右クリック", "color": "gray"}],
-                     ["mini", "mini.ic"], scale=1.3, bg=0xC0003010),
+                     ["mini", "mini.ic"], 90, scale=1.3, bg=0xC0003010),
         interaction(A(38.5, 18, 44.5), ["mini", "mini.ic", "mini.ic.start"], 1.6, 3),
         text_display(A(23.5, 19.4, 51.4), ["", {"text": "◀ もどる\n", "color": "yellow", "bold": True},
-                                           {"text": "右クリック", "color": "gray"}], ["mini", "mini.ic"],
+                                           {"text": "右クリック", "color": "gray"}], ["mini", "mini.ic"], 180,
                      scale=1.1, bg=0xC0302000),
         interaction(A(23.5, 18, 51), ["mini", "mini.ic", "mini.ic.back"], 2, 2.8),
         text_display(A(23.5, FL + 22, 20.5), {"text": "色床サバイバル", "color": "aqua", "bold": True},
-                     ["mini", "mini.ic"], scale=4.0, bg=0x00000000, billboard="center"),
+                     ["mini", "mini.ic"], 0, scale=4.0, bg=0x00000000),
     ]
-    for pos, sc in ((A(23.5, FL + 9, 1.3), 8.0), (A(1.3, FL + 9, 20.5), 6.0), (A(45.7, FL + 9, 20.5), 6.0)):
+    for pos, yaw, sc in ((A(23.5, FL + 9, 1.3), 0, 8.0), (A(1.3, FL + 9, 20.5), -90, 6.0),
+                         (A(45.7, FL + 9, 20.5), 90, 6.0)):
         spawn.append(text_display(pos, {"text": "READY", "color": "white", "bold": True},
-                                  ["mini", "mini.ic", "mini.ic.screen"], scale=sc, bg=0x50000000))
+                                  ["mini", "mini.ic", "mini.ic.screen"], yaw, scale=sc, bg=0x50000000))
     for i in range(NT):
         for j in range(NT):
             spawn.append(f'summon marker {A(TX0 + 1.5 + 3 * i, FL, TZ0 + 1.5 + 3 * j)} '
@@ -206,7 +207,7 @@ def build(dp: Datapack):
             "function mini:ic/paint",
         ]
     for r in range(1, ROUNDS + 1):
-        dp.fn(f"ic/paint_r{r}", paint_k(TARGET_TILES[r - 1], similar=r in REVERSE))
+        dp.fn(f"ic/paint_r{r}", paint_k(TARGET_TILES[r - 1], similar=True))
     dp.fn("ic/paint_idle", paint_k(4))
 
     # ---------------------------------------------------- 色の表示（帯・スクリーン・タイトル）
