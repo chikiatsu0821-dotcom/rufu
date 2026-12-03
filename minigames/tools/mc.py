@@ -73,7 +73,18 @@ class Datapack(Pack):
         return f"{NS}:{name}"
 
     def finalize(self):
+        import re
         for name, lines in self.functions.items():
+            # "@a[tag=x][gamemode=y]" → "@a[tag=x,gamemode=y]"（条件の後付けをまとめる）
+            fixed = []
+            for l in lines:
+                while True:
+                    n = re.sub(r"(@[aeprs]\[[^\[\]]*)\]\[", r"\1,", l)
+                    if n == l:
+                        break
+                    l = n
+                fixed.append(l)
+            self.functions[name] = lines = fixed
             self.add(f"data/{NS}/functions/{name}.mcfunction", "\n".join(lines) + "\n")
 
 

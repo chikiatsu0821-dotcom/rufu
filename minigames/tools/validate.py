@@ -197,6 +197,9 @@ def check_json_text(raw, where):
 
 
 def check_selector(s, where):
+    if "][" in s or s.count("[") != s.count("]"):
+        err(where, f"セレクターの [ ] が不正: {s}")
+        return
     m = re.fullmatch(r"@([aeprs])(\[(.*)\])?", s, re.S)
     if not m:
         # プレイヤー名 / #偽プレイヤー

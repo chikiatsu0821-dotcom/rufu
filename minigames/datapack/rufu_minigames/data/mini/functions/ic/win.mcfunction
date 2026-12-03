@@ -3,8 +3,8 @@ scoreboard players set #ic.t mini 0
 title @a[tag=mini.in_ic] times 0 60 15
 title @a[tag=mini.ic.alive] title {"text":"","font":"mini:hud"}
 title @a[tag=mini.ic.alive] subtitle {"text":"5ラウンド生き残った！","color":"yellow","bold":true}
-title @a[tag=mini.in_ic][tag=!mini.ic.alive] title {"text":"","font":"mini:hud"}
-title @a[tag=mini.in_ic][tag=!mini.ic.alive] subtitle ["",{"selector":"@a[tag=mini.ic.alive]","color":"yellow"},{"text":" がクリア！","color":"white"}]
+title @a[tag=mini.in_ic,tag=!mini.ic.alive] title {"text":"","font":"mini:hud"}
+title @a[tag=mini.in_ic,tag=!mini.ic.alive] subtitle ["",{"selector":"@a[tag=mini.ic.alive]","color":"yellow"},{"text":" がクリア！","color":"white"}]
 tellraw @a[tag=mini.in_ic] ["",{"text":"[","color":"dark_gray"},{"text":"るふのミニゲーム","color":"gold","bold":true},{"text":"] ","color":"dark_gray"},{"text":"クリア: ","color":"gold","bold":true},{"selector":"@a[tag=mini.ic.alive]","color":"yellow"}]
 execute as @a[tag=mini.in_ic] at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 1 1
 execute as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'{"text":"CLEAR!","color":"gold","bold":true}'}

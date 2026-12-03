@@ -1,6 +1,6 @@
 scoreboard players set #dr.st mini 0
 scoreboard players set #dr.ph mini 0
-execute as @a[tag=mini.dr.p][tag=mini.in_dr] run tp @s 20013.5 201 20005.5 0 0
+execute as @a[tag=mini.dr.p,tag=mini.in_dr] run tp @s 20013.5 201 20005.5 0 0
 tag @a remove mini.dr.alive
 tag @a remove mini.dr.winner
 tag @a remove mini.dr.moved

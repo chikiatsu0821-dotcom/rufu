@@ -1,4 +1,4 @@
-execute as @a[tag=mini.dr.alive][tag=!mini.in_dr] run function mini:dr/leave
+execute as @a[tag=mini.dr.alive,tag=!mini.in_dr] run function mini:dr/leave
 scoreboard players remove #dr.left mini 1
 execute store result bossbar mini:dr value run scoreboard players get #dr.left mini
 scoreboard players operation #dr.r mini = #dr.left mini

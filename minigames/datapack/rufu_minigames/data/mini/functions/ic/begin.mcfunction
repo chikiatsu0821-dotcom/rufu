@@ -1,4 +1,4 @@
-tag @a[tag=mini.in_ic][gamemode=!spectator] add mini.ic.p
+tag @a[tag=mini.in_ic,gamemode=!spectator] add mini.ic.p
 tag @a[tag=mini.ic.p] add mini.ic.alive
 tag @a[tag=mini.ic.p] add mini.playing
 scoreboard players set #ic.st mini 1

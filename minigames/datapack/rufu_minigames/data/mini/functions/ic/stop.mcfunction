@@ -1,6 +1,6 @@
 scoreboard players set #ic.st mini 0
 scoreboard players set #ic.ph mini 0
-execute as @a[tag=mini.ic.p][tag=mini.in_ic] run function mini:ic/to_deck
+execute as @a[tag=mini.ic.p,tag=mini.in_ic] run function mini:ic/to_deck
 tag @a remove mini.ic.alive
 tag @a[tag=mini.ic.p] remove mini.playing
 tag @a remove mini.ic.p
