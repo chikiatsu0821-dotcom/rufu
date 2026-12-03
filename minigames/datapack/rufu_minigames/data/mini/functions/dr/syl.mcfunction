@@ -1,0 +1,15 @@
+scoreboard players operation #dr.idx mini = #dr.n mini
+execute if score #dr.idx mini matches 1 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だ","color":"#ffb347","bold":true},{"text":"・・・・・・・・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 2 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だる","color":"#ffb347","bold":true},{"text":"・・・・・・・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 3 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるま","color":"#ffb347","bold":true},{"text":"・・・・・・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 4 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるまさ","color":"#ffb347","bold":true},{"text":"・・・・・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 5 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるまさん","color":"#ffb347","bold":true},{"text":"・・・・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 6 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるまさんが","color":"#ffb347","bold":true},{"text":"・・・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 7 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるまさんがこ","color":"#ffb347","bold":true},{"text":"・・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 8 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるまさんがころ","color":"#ffb347","bold":true},{"text":"・・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 9 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるまさんがころん","color":"#ffb347","bold":true},{"text":"・","color":"dark_gray"}]
+execute if score #dr.idx mini matches 10 run title @a[tag=mini.in_dr] subtitle ["",{"text":"だるまさんがころんだ","color":"#ff5050","bold":true},{"text":"","color":"dark_gray"}]
+title @a[tag=mini.in_dr] title {"text":""}
+execute if score #dr.idx mini matches ..9 run execute as @a[tag=mini.in_dr] at @s run playsound mini:don master @s ~ ~ ~ 0.9 1
+execute if score #dr.idx mini matches 10 run execute as @a[tag=mini.in_dr] at @s run playsound mini:don_big master @s ~ ~ ~ 1 0.9
+execute if score #dr.feint mini matches 1.. if score #dr.idx mini = #dr.feint mini run scoreboard players set #dr.fs mini 1

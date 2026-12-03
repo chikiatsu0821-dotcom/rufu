@@ -1,0 +1,16 @@
+execute if score #ic.tgt mini matches 0 run function mini:ic/col/c0
+execute if score #ic.tgt mini matches 1 run function mini:ic/col/c1
+execute if score #ic.tgt mini matches 2 run function mini:ic/col/c2
+execute if score #ic.tgt mini matches 3 run function mini:ic/col/c3
+execute if score #ic.tgt mini matches 4 run function mini:ic/col/c4
+execute if score #ic.tgt mini matches 5 run function mini:ic/col/c5
+execute if score #ic.tgt mini matches 6 run function mini:ic/col/c6
+execute if score #ic.tgt mini matches 7 run function mini:ic/col/c7
+execute if score #ic.tgt mini matches 8 run function mini:ic/col/c8
+execute if score #ic.tgt mini matches 9 run function mini:ic/col/c9
+execute if score #ic.tgt mini matches 10 run function mini:ic/col/c10
+execute if score #ic.tgt mini matches 11 run function mini:ic/col/c11
+execute if score #ic.tgt mini matches 12 run function mini:ic/col/c12
+execute if score #ic.tgt mini matches 13 run function mini:ic/col/c13
+execute if score #ic.tgt mini matches 14 run function mini:ic/col/c14
+execute if score #ic.tgt mini matches 15 run function mini:ic/col/c15

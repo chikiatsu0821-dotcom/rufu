@@ -1,0 +1,16 @@
+{
+  "pack": {
+    "pack_format": 15,
+    "description": [
+      {
+        "text": "るふのミニゲーム ",
+        "color": "gold",
+        "bold": true
+      },
+      {
+        "text": "だるまさん / 色床 / 1.20.1",
+        "color": "gray"
+      }
+    ]
+  }
+}
