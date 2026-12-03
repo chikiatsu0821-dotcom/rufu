@@ -8,7 +8,6 @@ fill 20000 229 20201 20000 229 20251 minecraft:brown_concrete
 fill 20046 229 20201 20046 229 20251 minecraft:brown_concrete
 execute if score #ic.rev mini matches 0 as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'["",{"text":"■ ","color":"#835432"},{"text":"ちゃいろ","color":"#835432","bold":true}]'}
 execute if score #ic.rev mini matches 1 as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'["",{"text":"✖ ","color":"red","bold":true},{"text":"ちゃいろ","color":"#835432","bold":true},{"text":" 以外","color":"red","bold":true}]'}
-execute if score #ic.rev mini matches 0 run title @a[tag=mini.in_ic] title ["",{"text":"■","color":"#835432"},{"text":" ちゃいろ","color":"#835432","bold":true}]
-execute if score #ic.rev mini matches 0 run title @a[tag=mini.in_ic] subtitle {"text":"に乗れ","color":"white","bold":true}
-execute if score #ic.rev mini matches 1 run title @a[tag=mini.in_ic] title ["",{"text":"✖ ","color":"red","bold":true},{"text":"■","color":"#835432"},{"text":" ちゃいろ","color":"#835432","bold":true}]
-execute if score #ic.rev mini matches 1 run title @a[tag=mini.in_ic] subtitle ["",{"text":"以外","color":"red","bold":true},{"text":"に乗れ","color":"white","bold":true}]
+title @a[tag=mini.in_ic] title {"text":""}
+execute if score #ic.rev mini matches 0 run title @a[tag=mini.in_ic] subtitle ["",{"text":"■","color":"#835432"},{"text":" ちゃいろ","color":"#835432","bold":true},{"text":" に乗れ","color":"white"}]
+execute if score #ic.rev mini matches 1 run title @a[tag=mini.in_ic] subtitle ["",{"text":"■","color":"#835432"},{"text":" ちゃいろ","color":"#835432","bold":true},{"text":" 以外","color":"red","bold":true},{"text":"に乗れ","color":"white"}]

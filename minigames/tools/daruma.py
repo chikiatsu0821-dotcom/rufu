@@ -533,8 +533,6 @@ def build(dp: Datapack):
         f"execute as {ALIVE} run function mini:dr/snap",
         *eyes(True),
         snd(IN, S["mini:ka"], 1, 1),
-        title(IN, "title", T["EYE"]),
-        title(IN, "subtitle", {"text": "動くな！", "color": "red", "bold": True}),
     ])
     chk = []
     for ax, path, scale in (("x", "Pos[0]", 1000), ("y", "Pos[1]", 1000), ("z", "Pos[2]", 1000),

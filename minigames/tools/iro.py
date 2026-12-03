@@ -15,7 +15,18 @@ OUT_Y = (ROOM.o[1] + FL) * 100 + 50    # これより下に落ちたらアウト
 ROUNDS = 5
 MOVE = [60, 50, 40, 30, 20]            # 色が出てから床が消えるまで（tick）
 PREP = [30, 25, 25, 70, 30]            # ラウンド開始の間（4 は逆ルール説明があるので長め）
-TARGET_TILES = [6, 5, 4, 36, 41]       # 指定色のタイル数（4,5 は逆ルール＝指定色が消える）
+TARGET_TILES = [6, 5, 4, 37, 41]       # 指定色のタイル数（4,5 は逆ルール＝指定色が消える）
+# 逆ルールの時、指定色以外のタイルには「似た色」だけを使う（見分けにくくする）
+SIMILAR = {
+    "white": ["light_gray", "pink", "light_blue"], "orange": ["red", "yellow", "brown"],
+    "magenta": ["purple", "pink", "red"], "light_blue": ["cyan", "blue", "white"],
+    "yellow": ["orange", "lime", "white"], "lime": ["green", "yellow", "cyan"],
+    "pink": ["magenta", "red", "white"], "gray": ["black", "light_gray", "cyan"],
+    "light_gray": ["white", "gray", "light_blue"], "cyan": ["light_blue", "green", "blue"],
+    "purple": ["magenta", "blue", "black"], "blue": ["light_blue", "purple", "cyan"],
+    "brown": ["orange", "red", "black"], "green": ["lime", "cyan", "brown"],
+    "red": ["orange", "magenta", "brown"], "black": ["gray", "brown", "purple"],
+}
 REVERSE = {4, 5}
 
 IN = "@a[tag=mini.in_ic]"
@@ -153,6 +164,12 @@ def build(dp: Datapack):
         spawn.append(f'summon marker {A(23.5, 2, 20.5)} {{Tags:["mini","mini.ic","mini.rng.icC","mini.new"]}}')
         spawn.append(f"scoreboard players set @e[type=marker,tag=mini.new] mini.v {c}")
         spawn.append("tag @e[type=marker,tag=mini.new] remove mini.new")
+    ids = [c[0] for c in COLORS]
+    for n, cid in enumerate(ids):
+        for sim in SIMILAR[cid]:
+            spawn.append(f'summon marker {A(23.5, 2, 20.5)} {{Tags:["mini","mini.ic","mini.rng.icS{n}","mini.new"]}}')
+            spawn.append(f"scoreboard players set @e[type=marker,tag=mini.new] mini.v {ids.index(sim)}")
+            spawn.append("tag @e[type=marker,tag=mini.new] remove mini.new")
     spawn.append(f"scoreboard players set #ic.tgt {O} 0")
     spawn.append("function mini:ic/paint_idle")
     dp.fn("ic/spawn", spawn)
@@ -171,20 +188,25 @@ def build(dp: Datapack):
         f"scoreboard players operation #ic.c {O} %= #16 {O}",
         f"scoreboard players operation @s mini.v = #ic.c {O}",
     ])
+    dp.fn("ic/set_sim", [
+        *[f"execute if score #ic.tgt {O} matches {n} as @e[type=marker,tag=mini.rng.icS{n},sort=random,limit=1] "
+          f"run scoreboard players operation #ic.c {O} = @s mini.v" for n in range(16)],
+        f"scoreboard players operation @s mini.v = #ic.c {O}",
+    ])
     paint = []
     for n, (cid, _, _) in enumerate(COLORS):
         paint.append(f"execute as {TILES}[scores={{mini.v={n}}}] at @s run fill ~-1 ~ ~-1 ~1 ~ ~1 minecraft:{cid}_concrete")
     dp.fn("ic/paint", paint)
 
-    def paint_k(k):
+    def paint_k(k, similar=False):
         return [
             f"tag {TILES} remove mini.ic.done",
             f"execute as @e[type=marker,tag=mini.ic.tile,sort=random,limit={k}] run function mini:ic/set_tgt",
-            f"execute as {TILES}[tag=!mini.ic.done] run function mini:ic/set_rand",
+            f"execute as {TILES}[tag=!mini.ic.done] run function mini:ic/{'set_sim' if similar else 'set_rand'}",
             "function mini:ic/paint",
         ]
     for r in range(1, ROUNDS + 1):
-        dp.fn(f"ic/paint_r{r}", paint_k(TARGET_TILES[r - 1]))
+        dp.fn(f"ic/paint_r{r}", paint_k(TARGET_TILES[r - 1], similar=r in REVERSE))
     dp.fn("ic/paint_idle", paint_k(4))
 
     # ---------------------------------------------------- 色の表示（帯・スクリーン・タイトル）
@@ -202,12 +224,12 @@ def build(dp: Datapack):
             f"execute if score #ic.rev {O} matches 1 as {SCREENS} run " + screen(
                 ["", {"text": "✖ ", "color": "red", "bold": True}, {"text": name, "color": hexc, "bold": True},
                  {"text": " 以外", "color": "red", "bold": True}]),
-            f"execute if score #ic.rev {O} matches 0 run " + title(IN, "title", ["", tile, {"text": " " + name, "color": hexc, "bold": True}]),
-            f"execute if score #ic.rev {O} matches 0 run " + title(IN, "subtitle", {"text": "に乗れ", "color": "white", "bold": True}),
-            f"execute if score #ic.rev {O} matches 1 run " + title(IN, "title", ["", {"text": "✖ ", "color": "red", "bold": True}, tile,
-                                                                               {"text": " " + name, "color": hexc, "bold": True}]),
-            f"execute if score #ic.rev {O} matches 1 run " + title(IN, "subtitle", ["", {"text": "以外", "color": "red", "bold": True},
-                                                                                  {"text": "に乗れ", "color": "white", "bold": True}]),
+            title(IN, "title", {"text": ""}),
+            f"execute if score #ic.rev {O} matches 0 run " + title(IN, "subtitle", ["", tile, {"text": " " + name, "color": hexc, "bold": True},
+                                                                                  {"text": " に乗れ", "color": "white"}]),
+            f"execute if score #ic.rev {O} matches 1 run " + title(IN, "subtitle", ["", tile, {"text": " " + name, "color": hexc, "bold": True},
+                                                                                  {"text": " 以外", "color": "red", "bold": True},
+                                                                                  {"text": "に乗れ", "color": "white"}]),
         ]
         dp.fn(f"ic/col/c{n}", cmds)
     dp.fn("ic/col/show", [f"execute if score #ic.tgt {O} matches {n} run function mini:ic/col/c{n}" for n in range(16)])
@@ -328,10 +350,8 @@ def build(dp: Datapack):
         elif r == 5:
             sub = ["", {"text": "ラスト・逆ルール ", "color": "red", "bold": True},
                    {"text": f"{MOVE[r - 1] / 20:g}秒", "color": "white"}]
-        pb.append(rr + title(IN, "title", ["", {"text": "ROUND ", "color": "gold", "bold": True},
-                                          {"text": f"{r}", "color": "yellow", "bold": True},
-                                          {"text": f" / {ROUNDS}", "color": "gray"}]))
-        pb.append(rr + title(IN, "subtitle", sub))
+        pb.append(rr + title(IN, "title", {"text": ""}))
+        pb.append(rr + title(IN, "subtitle", ["", {"text": f"ROUND {r}/{ROUNDS}  ", "color": "gold", "bold": True}, sub]))
         pb.append(rr + f"execute as {SCREENS} run " + screen(["", {"text": "ROUND ", "color": "gold", "bold": True},
                                                                {"text": f"{r}", "color": "yellow", "bold": True}]))
         pb.append(rr + f"scoreboard players set #ic.plen {O} {PREP[r - 1]}")
@@ -390,8 +410,8 @@ def build(dp: Datapack):
     ]
     dp.fn("ic/drop_begin", drop)
     dp.fn("ic/drop_tick", [
-        f"execute if score #ic.pt {O} matches 12 run " + title(ALIVE, "title", T["SAFE"]),
-        f"execute if score #ic.pt {O} matches 12 run " + title(ALIVE, "subtitle", {"text": ""}),
+        f"execute if score #ic.pt {O} matches 12 run " + title(ALIVE, "title", {"text": ""}),
+        f"execute if score #ic.pt {O} matches 12 run " + title(ALIVE, "subtitle", T["SAFE"]),
         f"execute if score #ic.pt {O} matches 12 run " + snd(ALIVE, "minecraft:entity.experience_orb.pickup", 1, 1.4),
         f"execute if score #ic.pt {O} matches 32 if entity {ALIVE} if score #ic.r {O} matches {ROUNDS}.. run function mini:ic/win",
         f"execute if score #ic.pt {O} matches 32 if entity {ALIVE} if score #ic.r {O} matches ..{ROUNDS - 1} run function mini:ic/next",

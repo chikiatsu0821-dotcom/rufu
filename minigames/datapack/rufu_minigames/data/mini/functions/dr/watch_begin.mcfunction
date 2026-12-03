@@ -7,5 +7,3 @@ execute as @e[type=block_display,tag=mini.dr.browL] run data merge entity @s {st
 execute as @e[type=block_display,tag=mini.dr.browR] run data merge entity @s {start_interpolation:0,interpolation_duration:3,transformation:{left_rotation:[0f,0f,0.2164f,0.9763f],right_rotation:[0f,0f,0f,1f],translation:[0.306f,4.4573f,-2.97f],scale:[0.9f,0.16f,0.04f]}}
 execute as @e[type=block_display,tag=mini.dr.oni] run data merge entity @s {Glowing:1b}
 execute as @a[tag=mini.in_dr] at @s run playsound minecraft:block.note_block.hat master @s ~ ~ ~ 1 1
-title @a[tag=mini.in_dr] title {"text":"動くな！","color":"red","bold":true}
-title @a[tag=mini.in_dr] subtitle {"text":"動くな！","color":"red","bold":true}

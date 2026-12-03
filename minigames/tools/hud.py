@@ -10,7 +10,6 @@ T = {
     "TIMEUP": {"text": "TIME UP", "color": "red", "bold": True},
     "OUT": {"text": "アウト！", "color": "red", "bold": True},
     "SAFE": {"text": "セーフ", "color": "green", "bold": True},
-    "EYE": {"text": "動くな！", "color": "red", "bold": True},
 }
 
 # 旧：自作の音 → マイクラ標準の音

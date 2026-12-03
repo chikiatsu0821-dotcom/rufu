@@ -105,5 +105,149 @@ tag @e[type=marker,tag=mini.new] remove mini.new
 summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icC","mini.new"]}
 scoreboard players set @e[type=marker,tag=mini.new] mini.v 15
 tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS0","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 8
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS0","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 6
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS0","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 3
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS1","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 14
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS1","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 4
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS1","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 12
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS2","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 10
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS2","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 6
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS2","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 14
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS3","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 9
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS3","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 11
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS3","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 0
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS4","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 1
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS4","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 5
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS4","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 0
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS5","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 13
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS5","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 4
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS5","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 9
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS6","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 2
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS6","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 14
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS6","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 0
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS7","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 15
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS7","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 8
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS7","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 9
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS8","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 0
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS8","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 7
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS8","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 3
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS9","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 3
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS9","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 13
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS9","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 11
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS10","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 2
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS10","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 11
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS10","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 15
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS11","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 3
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS11","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 10
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS11","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 9
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS12","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 1
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS12","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 14
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS12","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 15
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS13","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 5
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS13","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 9
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS13","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 12
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS14","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 1
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS14","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 2
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS14","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 12
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS15","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 7
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS15","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 12
+tag @e[type=marker,tag=mini.new] remove mini.new
+summon marker 20023.5 202 20220.5 {Tags:["mini","mini.ic","mini.rng.icS15","mini.new"]}
+scoreboard players set @e[type=marker,tag=mini.new] mini.v 10
+tag @e[type=marker,tag=mini.new] remove mini.new
 scoreboard players set #ic.tgt mini 0
 function mini:ic/paint_idle
