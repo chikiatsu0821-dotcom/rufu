@@ -286,8 +286,6 @@ def build_common(dp: Datapack, rooms, build_parts):
         msg("@a", {"text": "完成 ", "color": "green", "bold": True},
             {"text": "[メニュー]", "color": "aqua", "underlined": True,
              "clickEvent": {"action": "run_command", "value": "/trigger mini.go set 1"}}),
-        msg("@a", {"text": "※ リソースパック rufu_minigames_rp を有効に",
-                   "color": "gray"}),
         snd("@a", "minecraft:ui.toast.challenge_complete", 0.8, 1.0),
     ])
 

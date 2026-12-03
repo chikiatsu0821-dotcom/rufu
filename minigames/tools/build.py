@@ -1,4 +1,4 @@
-"""データパック / リソースパックを生成して zip にする。
+"""データパックを生成して zip にする（リソースパック不要）。
 
     python3 tools/build.py && python3 tools/validate.py
 """
@@ -13,12 +13,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import common  # noqa: E402
 import daruma  # noqa: E402
 import iro  # noqa: E402
-import rp as rpmod  # noqa: E402
 from mc import Datapack  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DP_NAME = "rufu_minigames"
-RP_NAME = "rufu_minigames_rp"
 
 
 def write_tree(pack, base):
@@ -48,23 +46,17 @@ def build():
     dp.add_json("pack.mcmeta", {"pack": {"pack_format": 15, "description": [
         {"text": "るふのミニゲーム ", "color": "gold", "bold": True},
         {"text": "だるまさん / 色床 / 1.20.1", "color": "gray"}]}})
-    dp.add("pack.png", rpmod.png(rpmod.pack_icon("DP")))
     parts = daruma.build_parts() + iro.build_parts()
     common.build_common(dp, rooms, parts)
     daruma.build(dp)
     iro.build(dp)
     dp.finalize()
 
-    rp = rpmod.build_rp()
-
     write_tree(dp, os.path.join(ROOT, "datapack", DP_NAME))
-    write_tree(rp, os.path.join(ROOT, "resourcepack", RP_NAME))
     write_zip(dp, os.path.join(ROOT, "dist", f"{DP_NAME}.zip"))
-    write_zip(rp, os.path.join(ROOT, "dist", f"{RP_NAME}.zip"))
     n_cmd = sum(len(v) for v in dp.functions.values())
     print(f"datapack: {len(dp.functions)} functions, {n_cmd} commands, build parts {len(parts)}")
-    print(f"resourcepack: {len(rp.files)} files")
-    return dp, rp
+    return dp
 
 
 if __name__ == "__main__":

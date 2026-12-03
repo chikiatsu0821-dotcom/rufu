@@ -1,7 +1,7 @@
 """② だるまさんがころんだ（和風の大広間）"""
 from common import Room, interaction, msg, snd, text_display
 from mc import OBJ, Datapack, Vox, clear_cmds, chunks, jtext, title, actionbar, tellraw
-from rp import G
+from hud import S, T
 
 O = OBJ
 ROOM = Room("dr", "だるまさんがころんだ", (20000, 200, 20000), (26, 22, 80), (13.5, 1, 5.5), 0)
@@ -18,34 +18,105 @@ POS_TH = 60                           # 位置のゆるさ（1/1000ブロック�
 ROT_TH = 300                          # 視点のゆるさ（1/100度）
 
 SYL = list("だるまさんがころんだ")
-ONI = "@e[type=item_display,tag=mini.dr.oni,limit=1]"
 IN = "@a[tag=mini.in_dr]"
 ALIVE = "@a[tag=mini.dr.alive]"
 PLAYERS = "@a[tag=mini.dr.p]"         # 参加者（アウトも含む）
 
 
-def q_y(deg):
+ONI_ALL = "@e[type=block_display,tag=mini.dr.oni]"
+ONI_POS = (13.5, 2, 72.5)          # 鬼の足もと（ここを中心に回る）
+
+
+def _q(axis, deg):
     import math
     r = math.radians(deg) / 2
-    return f"[0f,{math.sin(r):.4f}f,0f,{math.cos(r):.4f}f]"
+    v = [0.0, 0.0, 0.0]
+    v["xyz".index(axis)] = math.sin(r)
+    return v + [math.cos(r)]
 
 
-def oni_pose(rot, interp, cmd=7101, glow=False, tilt=None, ty=3.0):
+def _rotz(p, deg):
     import math
-    if tilt is None:
-        lr = rot
-    else:
-        r = math.radians(tilt) / 2
-        lr = f"[{math.sin(r):.4f}f,0f,0f,{math.cos(r):.4f}f]"
-    return (f"data merge entity {ONI} {{start_interpolation:0,interpolation_duration:{interp},"
-            f"transformation:{{left_rotation:{lr},right_rotation:[0f,0f,0f,1f],translation:[0f,{ty}f,0f],"
-            f"scale:[6f,6f,6f]}},item:{{id:\"minecraft:paper\",Count:1b,tag:{{CustomModelData:{cmd}}}}},"
-            f"Glowing:{'1b' if glow else '0b'}}}")
+    a = math.radians(deg)
+    return (p[0] * math.cos(a) - p[1] * math.sin(a), p[0] * math.sin(a) + p[1] * math.cos(a), p[2])
 
 
-BACK = q_y(180)
-FACE = q_y(0)
-FEINT = q_y(110)
+def _f(v):
+    return f"{v:.4f}".rstrip("0").rstrip(".") + "f" if v else "0f"
+
+
+def part_tf(x0, y0, z0, x1, y1, z1, rz=0.0):
+    """直方体（鬼の足もと基準・ブロック単位）。rz は正面から見た傾き（度、中心まわり）"""
+    sx, sy, sz = x1 - x0, y1 - y0, z1 - z0
+    c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    h = _rotz((sx / 2, sy / 2, sz / 2), rz)
+    t = (c[0] - h[0], c[1] - h[1], c[2] - h[2])
+    q = _q("z", rz)
+    return (f"transformation:{{left_rotation:[{','.join(_f(v) for v in q)}],right_rotation:[0f,0f,0f,1f],"
+            f"translation:[{_f(t[0])},{_f(t[1])},{_f(t[2])}],scale:[{_f(sx)},{_f(sy)},{_f(sz)}]}}")
+
+
+def oni_parts():
+    """マイクラのブロックだけで組んだ だるま鬼（顔は -Z 側。向き0で参加者の方を向く）"""
+    P = []   # (block, box, tags, rz)
+
+    def add(block, box, tags=(), rz=0.0):
+        P.append((block, box, tags, rz))
+
+    layers = [(0, 0.4, 1.9), (0.4, 1.1, 2.45), (1.1, 3.75, 2.8), (3.75, 4.7, 2.6), (4.7, 5.45, 2.25),
+              (5.45, 5.8, 1.7), (5.8, 6.0, 1.1)]
+    for (y0, y1, r) in layers:
+        k = r * 0.62
+        add("red_concrete", (-r, y0, -k, r, y1, k))
+        add("red_concrete", (-k, y0, -r, k, y1, r))
+    # 金の帯
+    add("gold_block", (-2.82, 3.62, -1.75, 2.82, 3.74, 1.75))
+    add("gold_block", (-1.75, 3.62, -2.82, 1.75, 3.74, 2.82))
+    # 背中の金の模様
+    add("gold_block", (-0.9, 1.6, 2.78, 0.9, 1.75, 2.84))
+    add("gold_block", (-0.6, 2.1, 2.78, 0.6, 2.25, 2.84))
+    # 顔（金ぶち＋白）
+    add("gold_block", (-1.6, 2.55, -2.88, 1.6, 5.15, -2.6))
+    add("white_concrete", (-1.45, 2.7, -2.92, 1.45, 5.0, -2.6))
+    for sx in (-1, 1):
+        cx = 0.68 * sx
+        add("black_concrete", (cx - 0.42, 3.69, -2.95, cx + 0.42, 4.41, -2.9))
+        add("white_concrete", (cx - 0.32, 3.78, -2.97, cx + 0.32, 4.32, -2.93))
+        add("black_concrete", (cx - 0.16, 3.89, -2.99, cx + 0.16, 4.21, -2.95), ("mini.dr.pupil",))
+        add("black_concrete", (cx - 0.45, 4.64, -2.97, cx + 0.45, 4.8, -2.93),
+            ("mini.dr.brow", "mini.dr.brow" + ("L" if sx < 0 else "R")), -10 * sx)
+        add("black_concrete", (sx * 0.42 - 0.36, 3.24, -2.97, sx * 0.42 + 0.36, 3.37, -2.93), (), 20 * sx)
+    add("red_concrete", (-0.12, 3.5, -2.98, 0.12, 3.72, -2.92))       # 鼻
+    for bx in (-0.22, 0, 0.22):                                          # あごひげ
+        add("black_concrete", (bx - 0.04, 2.8, -2.96, bx + 0.04, 3.1, -2.93))
+    return P
+
+
+BROW_BOX = {"L": (-0.68 - 0.45, 4.64, -2.97, -0.68 + 0.45, 4.8, -2.93),
+            "R": (0.68 - 0.45, 4.64, -2.97, 0.68 + 0.45, 4.8, -2.93)}
+
+
+def oni(yaw, steps=1, pitch=0, pstep=8):
+    """鬼の向きを yaw（0=参加者の方 / 180=後ろ向き）へ steps tick かけて回す"""
+    step = max(1, -(-180 // max(1, steps))) if steps > 1 else 360
+    if steps > 1 and yaw not in (0, 180):
+        step = max(1, -(-70 // steps))
+    return [f"scoreboard players set #dr.ty {O} {yaw}", f"scoreboard players set #dr.ys {O} {step}",
+            f"scoreboard players set #dr.tp {O} {pitch}", f"scoreboard players set #dr.ps {O} {pstep}"]
+
+
+def eyes(angry):
+    pupil = "redstone_block" if angry else "black_concrete"
+    out = [f'execute as @e[type=block_display,tag=mini.dr.pupil] run data merge entity @s '
+           f'{{block_state:{{Name:"minecraft:{pupil}"}},brightness:{{sky:15,block:{15 if angry else 0}}}}}']
+    for side, sx in (("L", -1), ("R", 1)):
+        rz = 25 * sx if angry else -10 * sx
+        out.append(f"execute as @e[type=block_display,tag=mini.dr.brow{side}] run data merge entity @s "
+                   f"{{start_interpolation:0,interpolation_duration:3,{part_tf(*BROW_BOX[side], rz=rz)}}}")
+    out.append(f"execute as {ONI_ALL} run data merge entity @s {{Glowing:{'1b' if angry else '0b'}}}")
+    if not angry:
+        out.append(f"execute as @e[type=block_display,tag=mini.dr.pupil] run data remove entity @s brightness")
+    return out
 
 
 # ======================================================================== 建築
@@ -187,6 +258,15 @@ def build_parts():
     return parts
 
 
+def oni_summon():
+    out = []
+    for block, box, tags, rz in oni_parts():
+        t = ",".join(f'"{x}"' for x in ("mini", "mini.dr", "mini.dr.oni", *tags))
+        out.append(f'summon block_display {A(*ONI_POS)} {{Tags:[{t}],block_state:{{Name:"minecraft:{block}"}},'
+                   f'Rotation:[180f,0f],view_range:3f,{part_tf(*box, rz=rz)}}}')
+    return out
+
+
 # ======================================================================== ゲーム
 def build(dp: Datapack):
     # ---------------------------------------------------- 仕掛けの召喚
@@ -196,11 +276,7 @@ def build(dp: Datapack):
              {"text": f"{TIME_LIMIT // 20}秒以内に鬼をクリック", "color": "yellow", "bold": True}]
     spawn = [
         "kill @e[tag=mini.dr]",
-        f'summon item_display {A(13.5, 2, 72.5)} {{Tags:["mini","mini.dr","mini.dr.oni"],item:{{id:"minecraft:paper",'
-        f'Count:1b,tag:{{CustomModelData:7101}}}},item_display:"none",view_range:3f,shadow_radius:2.5f,'
-        f'shadow_strength:0.6f,brightness:{{sky:15,block:15}},glow_color_override:16711680,'
-        f'transformation:{{left_rotation:{BACK},right_rotation:[0f,0f,0f,1f],translation:[0f,3f,0f],'
-        f'scale:[6f,6f,6f]}}}}',
+        *oni_summon(),
         interaction(A(13.5, 2, 72.5), ["mini", "mini.dr", "mini.dr.hit"], 5, 6.5),
         text_display(A(13.5, 9.6, 72.5), {"text": "鬼", "color": "red", "bold": True}, ["mini", "mini.dr",
                      "mini.dr.label"], scale=2.0, bg=0x00000000, billboard="center"),
@@ -227,7 +303,32 @@ def build(dp: Datapack):
             spawn.append(f'summon marker {A(13.5, 1, 78.5)} {{Tags:["mini","mini.dr","mini.rng.dr{pool}","mini.new"]}}')
             spawn.append(f"scoreboard players set @e[type=marker,tag=mini.new] mini.v {val}")
             spawn.append("tag @e[type=marker,tag=mini.new] remove mini.new")
+    spawn += [f"scoreboard players set #dr.yaw {O} 180", f"scoreboard players set #dr.pit {O} 0",
+              *oni(180, 1)]
     dp.fn("dr/spawn", spawn)
+
+    # 鬼の回転（向きを1tickずつ目標へ近づける）
+    dp.fn("dr/oni_anim", [
+        f"execute unless score #dr.yaw {O} = #dr.ty {O} run function mini:dr/oni_step",
+        f"execute unless score #dr.pit {O} = #dr.tp {O} run function mini:dr/oni_step",
+    ])
+    step = []
+    for cur, tgt, st in (("#dr.yaw", "#dr.ty", "#dr.ys"), ("#dr.pit", "#dr.tp", "#dr.ps")):
+        step += [
+            f"scoreboard players operation #dr.d {O} = {tgt} {O}",
+            f"scoreboard players operation #dr.d {O} -= {cur} {O}",
+            f"scoreboard players operation #dr.nd {O} = {st} {O}",
+            f"scoreboard players operation #dr.nd {O} *= #-1 {O}",
+            f"execute if score #dr.d {O} > {st} {O} run scoreboard players operation {cur} {O} += {st} {O}",
+            f"execute if score #dr.d {O} < #dr.nd {O} run scoreboard players operation {cur} {O} -= {st} {O}",
+            f"execute if score #dr.d {O} <= {st} {O} if score #dr.d {O} >= #dr.nd {O} run "
+            f"scoreboard players operation {cur} {O} = {tgt} {O}",
+        ]
+    step += [
+        f"execute as {ONI_ALL} store result entity @s Rotation[0] float 1 run scoreboard players get #dr.yaw {O}",
+        f"execute as {ONI_ALL} store result entity @s Rotation[1] float 1 run scoreboard players get #dr.pit {O}",
+    ]
+    dp.fn("dr/oni_step", step)
 
     def pick(pool, var):
         return (f"execute as @e[type=marker,tag=mini.rng.dr{pool},sort=random,limit=1] run "
@@ -248,6 +349,7 @@ def build(dp: Datapack):
         "data remove entity @s interaction",
         f"execute unless score #dr.st {O} matches 2 as @e[type=interaction,tag=mini.dr.hit] run "
         "data remove entity @s attack",
+        "function mini:dr/oni_anim",
         f"scoreboard players add #dr.amb {O} 1",
         f"execute if score #dr.amb {O} matches 6.. run function mini:dr/ambient",
     ])
@@ -291,7 +393,7 @@ def build(dp: Datapack):
         begin.append(f"execute as {PLAYERS}[tag=!mini.dr.placed,limit=1] run tag @s add mini.dr.placed")
     begin += [
         f"tp {PLAYERS}[tag=!mini.dr.placed] {A(13.5, 1, 15.5)} 0 0",
-        oni_pose(BACK, 1),
+        *oni(180, 1), *eyes(False),
         "bossbar set mini:dr color yellow",
         f"bossbar set mini:dr value {TIME_LIMIT}",
         f'bossbar set mini:dr name ["",{{"text":"残り ","color":"white"}},{{"text":"{TIME_LIMIT // 20}","color":"yellow","bold":true}},{{"text":" 秒","color":"white"}}]',
@@ -309,15 +411,15 @@ def build(dp: Datapack):
     cd = []
     for t, key, sound, pitch in ((0, "3", "minecraft:block.note_block.hat", 0.8), (20, "2", "minecraft:block.note_block.hat", 0.9),
                                  (40, "1", "minecraft:block.note_block.hat", 1.0)):
-        cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "title", {"text": G[key], "font": "mini:hud"}))
+        cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "title", T[key]))
         cd.append(f"execute if score #dr.t {O} matches {t} run " + title(IN, "subtitle", {"text": "鬼にタッチ！",
                                                                                          "color": "white"}))
-        cd.append(f"execute if score #dr.t {O} matches {t} run " + snd(IN, "mini:don", 1, 1.2))
+        cd.append(f"execute if score #dr.t {O} matches {t} run " + snd(IN, S["mini:don"], 1, 1.2))
         cd.append(f"execute if score #dr.t {O} matches {t} run " + snd(IN, sound, 1, pitch))
     cd += [
-        f"execute if score #dr.t {O} matches 60 run " + title(IN, "title", {"text": G["GO"], "font": "mini:hud"}),
+        f"execute if score #dr.t {O} matches 60 run " + title(IN, "title", T["GO"]),
         f"execute if score #dr.t {O} matches 60 run " + title(IN, "subtitle", {"text": ""}),
-        f"execute if score #dr.t {O} matches 60 run " + snd(IN, "mini:don_big", 1, 1),
+        f"execute if score #dr.t {O} matches 60 run " + snd(IN, S["mini:don_big"], 1, 1),
         f"execute if score #dr.t {O} matches 60 run " + snd(IN, "minecraft:entity.firework_rocket.launch", 1, 1),
         f"execute if score #dr.t {O} matches 60 run fill {A(1, 1, 16)} {A(25, 3, 16)} air replace barrier",
         f"execute if score #dr.t {O} matches 60 run scoreboard players set #dr.st {O} 2",
@@ -390,15 +492,15 @@ def build(dp: Datapack):
         syl.append(f"execute if score #dr.idx {O} matches {k} run " + title(IN, "subtitle", comp))
     syl += [
         title(IN, "title", {"text": ""}),
-        f"execute if score #dr.idx {O} matches ..9 run " + snd(IN, "mini:don", 0.9, 1),
-        f"execute if score #dr.idx {O} matches 10 run " + snd(IN, "mini:don_big", 1, 0.9),
+        f"execute if score #dr.idx {O} matches ..9 run " + snd(IN, S["mini:don"], 0.9, 1),
+        f"execute if score #dr.idx {O} matches 10 run " + snd(IN, S["mini:don_big"], 1, 0.9),
         f"execute if score #dr.feint {O} matches 1.. if score #dr.idx {O} = #dr.feint {O} run scoreboard players set #dr.fs {O} 1",
     ]
     dp.fn("dr/syl", syl)
     dp.fn("dr/feint_tick", [
-        f"execute if score #dr.fs {O} matches 1 run " + oni_pose(FEINT, 3),
-        f"execute if score #dr.fs {O} matches 1 run " + snd(IN, "mini:turn", 0.6, 1.4),
-        f"execute if score #dr.fs {O} matches 6 run " + oni_pose(BACK, 3),
+        *[f"execute if score #dr.fs {O} matches 1 run " + c for c in oni(110, 3)],
+        f"execute if score #dr.fs {O} matches 1 run " + snd(IN, S["mini:turn"], 0.6, 1.4),
+        *[f"execute if score #dr.fs {O} matches 6 run " + c for c in oni(180, 3)],
         f"scoreboard players add #dr.fs {O} 1",
         f"execute if score #dr.fs {O} matches 8.. run scoreboard players set #dr.fs {O} -100",
     ])
@@ -407,9 +509,9 @@ def build(dp: Datapack):
     dp.fn("dr/turn_begin", [
         f"scoreboard players set #dr.ph {O} 2",
         f"scoreboard players set #dr.pt {O} -1",
-        oni_pose(FACE, 5),
-        snd(IN, "mini:turn", 1, 1),
-        f"execute if score #dr.stop {O} matches ..9 run " + snd(IN, "mini:don_big", 1, 1.3),
+        *oni(0, 5),
+        snd(IN, S["mini:turn"], 1, 1),
+        f"execute if score #dr.stop {O} matches ..9 run " + snd(IN, S["mini:don_big"], 1, 1.3),
         f"execute if score #dr.stop {O} matches ..9 run " + title(IN, "subtitle", ["", {"text": "".join(SYL[:4]), "color": "#ffb347", "bold": True},
                                                                                  {"text": "…！？", "color": "red", "bold": True}]),
         "bossbar set mini:dr color red",
@@ -429,9 +531,9 @@ def build(dp: Datapack):
         f"scoreboard players set #dr.pt {O} -1",
         pick("W", "#dr.wd"),
         f"execute as {ALIVE} run function mini:dr/snap",
-        oni_pose(FACE, 0, cmd=7102, glow=True),
-        snd(IN, "mini:ka", 1, 1),
-        title(IN, "title", {"text": G["EYE"], "font": "mini:hud"}),
+        *eyes(True),
+        snd(IN, S["mini:ka"], 1, 1),
+        title(IN, "title", T["EYE"]),
         title(IN, "subtitle", {"text": "動くな！", "color": "red", "bold": True}),
     ])
     chk = []
@@ -455,8 +557,8 @@ def build(dp: Datapack):
     dp.fn("dr/back_begin", [
         f"scoreboard players set #dr.ph {O} 4",
         f"scoreboard players set #dr.pt {O} -1",
-        oni_pose(BACK, 6),
-        snd(IN, "mini:turn", 0.8, 0.8),
+        *oni(180, 6), *eyes(False),
+        snd(IN, S["mini:turn"], 0.8, 0.8),
         title(IN, "title", {"text": ""}),
         title(IN, "subtitle", {"text": "…", "color": "gray"}),
     ])
@@ -471,9 +573,9 @@ def build(dp: Datapack):
         "tag @s remove mini.playing",
         f"execute at @s run particle minecraft:large_smoke ~ ~1 ~ 0.3 0.6 0.3 0.02 40 force {IN}",
         f"execute at @s run particle minecraft:angry_villager ~ ~2 ~ 0.4 0.3 0.4 0 6 force {IN}",
-        snd(IN, "mini:caught", 1, 1),
+        snd(IN, S["mini:caught"], 1, 1),
         "title @s times 0 40 10",
-        title("@s", "title", {"text": G["OUT"], "font": "mini:hud"}),
+        title("@s", "title", T["OUT"]),
         title("@s", "subtitle", {"text": "動いた！", "color": "red"}),
         f"tp @s {A(13.5, 1, 6.5)} 0 0",
     ])
@@ -501,9 +603,9 @@ def build(dp: Datapack):
         f"execute if score @s mini.best matches 1.. if score #dr.time {O} < @s mini.best run scoreboard players set #dr.pb {O} 1",
         f"execute if score #dr.pb {O} matches 1 run scoreboard players operation @s mini.best = #dr.time {O}",
         # 演出
-        oni_pose(FACE, 14, cmd=7101, glow=False, tilt=55, ty=2.2),
+        *oni(0, 3, pitch=-40, pstep=4), *eyes(False),
         "title @a[tag=mini.in_dr] times 0 60 15",
-        title(IN, "title", {"text": G["CLEAR"], "font": "mini:hud"}),
+        title(IN, "title", T["CLEAR"]),
         f"execute if score #dr.c {O} matches 10.. run " + title(IN, "subtitle", ["", {"text": "タイム ", "color": "white"},
             {"score": {"name": "#dr.s", "objective": O}, "color": "yellow", "bold": True},
             {"text": ".", "color": "yellow", "bold": True},
@@ -516,7 +618,7 @@ def build(dp: Datapack):
             {"text": " 秒", "color": "white"}]),
         f"execute if score #dr.pb {O} matches 1 run " + msg(IN, {"text": "★ ベスト更新", "color": "gold", "bold": True}),
         snd(IN, "minecraft:ui.toast.challenge_complete", 1, 1),
-        snd(IN, "mini:don_big", 1, 0.7),
+        snd(IN, S["mini:don_big"], 1, 0.7),
         f"particle minecraft:totem_of_undying {A(13.5, 5, 72.5)} 2 3 2 0.6 300 force {IN}",
         f'summon firework_rocket {A(9.5, 3, 70.5)} {{LifeTime:22,FireworksItem:{{id:"minecraft:firework_rocket",Count:1b,tag:{{Fireworks:{{Explosions:[{{Type:1b,Colors:[I;16711680,16766720],FadeColors:[I;16777215],Flicker:1b}}]}}}}}}}}',
         f'summon firework_rocket {A(17.5, 3, 70.5)} {{LifeTime:26,FireworksItem:{{id:"minecraft:firework_rocket",Count:1b,tag:{{Fireworks:{{Explosions:[{{Type:4b,Colors:[I;16766720,16777215],FadeColors:[I;16711680],Trail:1b}}]}}}}}}}}',
@@ -527,21 +629,21 @@ def build(dp: Datapack):
         f"scoreboard players set #dr.st {O} 3",
         f"scoreboard players set #dr.t {O} 0",
         "title @a[tag=mini.in_dr] times 0 60 15",
-        title(IN, "title", {"text": G["FAILED"], "font": "mini:hud"}),
+        title(IN, "title", T["FAILED"]),
         title(IN, "subtitle", {"text": "見つかった", "color": "red"}),
         snd(IN, "minecraft:entity.witch.celebrate", 1, 0.8),
-        oni_pose(FACE, 4, cmd=7102, glow=True),
+        *oni(0, 4), *eyes(True),
         'bossbar set mini:dr name {"text":"FAILED","color":"red","bold":true}',
     ])
     dp.fn("dr/timeup", [
         f"scoreboard players set #dr.st {O} 3",
         f"scoreboard players set #dr.t {O} 0",
         "title @a[tag=mini.in_dr] times 0 60 15",
-        title(IN, "title", {"text": G["TIMEUP"], "font": "mini:hud"}),
+        title(IN, "title", T["TIMEUP"]),
         title(IN, "subtitle", {"text": "時間切れ", "color": "red"}),
         snd(IN, "minecraft:entity.witch.celebrate", 1, 0.8),
         snd(IN, "minecraft:block.bell.use", 1, 0.6),
-        oni_pose(FACE, 4, cmd=7102, glow=True),
+        *oni(0, 4), *eyes(True),
         'bossbar set mini:dr name {"text":"TIME UP","color":"red","bold":true}',
     ])
     dp.fn("dr/st_result", [
@@ -564,13 +666,7 @@ def build(dp: Datapack):
         "tag @a remove mini.dr.p",
         f"execute in minecraft:overworld if loaded {A(1, 1, 13)} run fill {A(1, 1, 13)} {A(25, 19, 13)} air replace barrier",
         f"execute in minecraft:overworld if loaded {A(1, 1, 16)} run fill {A(1, 1, 16)} {A(25, 3, 16)} air replace barrier",
-        f"execute in minecraft:overworld if loaded {A(13, 2, 72)} run " + oni_pose(BACK, 10),
+        *oni(180, 1),
+        *[f"execute in minecraft:overworld if loaded {A(13, 2, 72)} run " + c for c in eyes(False)],
         "bossbar set mini:dr players",
-    ])
-    # 鬼の向きが逆だった時の直し
-    dp.fn("dr/admin/flip_oni", [
-        f"execute as {ONI} store result score #dr.yaw {O} run data get entity @s Rotation[0]",
-        f"execute if score #dr.yaw {O} matches 0 as {ONI} run data merge entity @s {{Rotation:[180f,0f]}}",
-        f"execute unless score #dr.yaw {O} matches 0 as {ONI} run data merge entity @s {{Rotation:[0f,0f]}}",
-        tellraw("@s", {"text": "鬼の向きを反転", "color": "yellow"}),
     ])

@@ -1,7 +1,7 @@
 """③ 色床サバイバル（ネオンのアリーナ）"""
 from common import Room, interaction, msg, snd, text_display
 from mc import COLORS, OBJ, Datapack, Vox, clear_cmds, chunks, jtext, snbt_str, title, tellraw
-from rp import G
+from hud import S, T
 
 O = OBJ
 ROOM = Room("ic", "色床サバイバル", (20000, 200, 20200), (46, 34, 52), (23.5, 18, 46.5), 180)
@@ -195,7 +195,7 @@ def build(dp: Datapack):
                      f"fill {A(1, y, 52)} {A(45, y, 52)} minecraft:{cid}_concrete",
                      f"fill {A(0, y, 1)} {A(0, y, 51)} minecraft:{cid}_concrete",
                      f"fill {A(46, y, 1)} {A(46, y, 51)} minecraft:{cid}_concrete"]
-        tile = {"text": G["TILE"], "font": "mini:hud", "color": hexc}
+        tile = {"text": "■", "color": hexc}
         cmds += [
             f"execute if score #ic.rev {O} matches 0 as {SCREENS} run " + screen(
                 ["", {"text": "■ ", "color": hexc}, {"text": name, "color": hexc, "bold": True}]),
@@ -282,12 +282,12 @@ def build(dp: Datapack):
     ])
     cd = []
     for t, key in ((0, "3"), (20, "2"), (40, "1")):
-        cd += [f"execute if score #ic.t {O} matches {t} run " + title(IN, "title", {"text": G[key], "font": "mini:hud"}),
+        cd += [f"execute if score #ic.t {O} matches {t} run " + title(IN, "title", T[key]),
                f"execute if score #ic.t {O} matches {t} run " + title(IN, "subtitle", {"text": "出た色に乗れ", "color": "white"}),
                f"execute if score #ic.t {O} matches {t} run " + snd(IN, "minecraft:block.note_block.bit", 1, 1),
-               f"execute if score #ic.t {O} matches {t} run " + snd(IN, "mini:tick", 1, 1)]
+               f"execute if score #ic.t {O} matches {t} run " + snd(IN, S["mini:tick"], 1, 1)]
     cd += [
-        f"execute if score #ic.t {O} matches 60 run " + title(IN, "title", {"text": G["GO"], "font": "mini:hud"}),
+        f"execute if score #ic.t {O} matches 60 run " + title(IN, "title", T["GO"]),
         f"execute if score #ic.t {O} matches 60 run " + title(IN, "subtitle", {"text": ""}),
         f"execute if score #ic.t {O} matches 60 run " + snd(IN, "minecraft:entity.firework_rocket.launch", 1, 1),
         f"execute if score #ic.t {O} matches 60 run " + snd(IN, "minecraft:block.note_block.bit", 1, 2),
@@ -354,7 +354,7 @@ def build(dp: Datapack):
         f"scoreboard players set #ic.pt {O} -1",
         f"title {IN} times 0 60 4",
         "function mini:ic/col/show",
-        snd(IN, "mini:reveal", 1, 1),
+        snd(IN, S["mini:reveal"], 1, 1),
         f"execute store result bossbar mini:ic max run scoreboard players get #ic.move {O}",
         f"execute if score #ic.rev {O} matches 0 run bossbar set mini:ic color green",
         f"execute if score #ic.rev {O} matches 1 run bossbar set mini:ic color red",
@@ -366,8 +366,8 @@ def build(dp: Datapack):
         f"execute store result bossbar mini:ic value run scoreboard players get #ic.rem {O}",
         f"scoreboard players operation #ic.m {O} = #ic.pt {O}",
         f"scoreboard players operation #ic.m {O} %= #5 {O}",
-        f"execute if score #ic.m {O} matches 0 if score #ic.rem {O} matches 11.. run " + snd(IN, "mini:tick", 0.8, 1),
-        f"execute if score #ic.m {O} matches 0 if score #ic.rem {O} matches ..10 run " + snd(IN, "mini:tick", 1, 1.6),
+        f"execute if score #ic.m {O} matches 0 if score #ic.rem {O} matches 11.. run " + snd(IN, S["mini:tick"], 0.8, 1),
+        f"execute if score #ic.m {O} matches 0 if score #ic.rem {O} matches ..10 run " + snd(IN, S["mini:tick"], 1, 1.6),
         f"execute if score #ic.pt {O} >= #ic.move {O} run function mini:ic/drop_begin",
     ])
 
@@ -384,13 +384,13 @@ def build(dp: Datapack):
                     f"minecraft:{cid}_concrete ~ ~0.6 ~ 0.9 0.1 0.9 0 25 force {IN}")
     drop += [
         f"execute as {TILES}[tag=!mini.ic.safe] at @s run fill ~-1 ~ ~-1 ~1 ~ ~1 minecraft:air",
-        snd(IN, "mini:drop", 1, 1),
+        snd(IN, S["mini:drop"], 1, 1),
         snd(IN, "minecraft:block.glass.break", 0.6, 0.7),
         "bossbar set mini:ic value 0",
     ]
     dp.fn("ic/drop_begin", drop)
     dp.fn("ic/drop_tick", [
-        f"execute if score #ic.pt {O} matches 12 run " + title(ALIVE, "title", {"text": G["SAFE"], "font": "mini:hud"}),
+        f"execute if score #ic.pt {O} matches 12 run " + title(ALIVE, "title", T["SAFE"]),
         f"execute if score #ic.pt {O} matches 12 run " + title(ALIVE, "subtitle", {"text": ""}),
         f"execute if score #ic.pt {O} matches 12 run " + snd(ALIVE, "minecraft:entity.experience_orb.pickup", 1, 1.4),
         f"execute if score #ic.pt {O} matches 32 if entity {ALIVE} if score #ic.r {O} matches {ROUNDS}.. run function mini:ic/win",
@@ -402,9 +402,9 @@ def build(dp: Datapack):
     dp.fn("ic/out", [
         "tag @s remove mini.ic.alive",
         "tag @s remove mini.playing",
-        snd(IN, "mini:caught", 0.6, 1.3),
+        snd(IN, S["mini:caught"], 0.6, 1.3),
         "title @s times 0 40 10",
-        title("@s", "title", {"text": G["OUT"], "font": "mini:hud"}),
+        title("@s", "title", T["OUT"]),
         title("@s", "subtitle", {"text": "落ちた", "color": "red"}),
         ROOM.tp_arrival(),
     ])
@@ -412,7 +412,7 @@ def build(dp: Datapack):
         f"scoreboard players set #ic.st {O} 3",
         f"scoreboard players set #ic.t {O} 0",
         f"title {IN} times 0 60 15",
-        title(IN, "title", {"text": G["CLEAR"], "font": "mini:hud"}),
+        title(IN, "title", T["CLEAR"]),
         title(IN, "subtitle", {"text": "5ラウンド突破", "color": "yellow", "bold": True}),
         snd(IN, "minecraft:ui.toast.challenge_complete", 1, 1),
         f"execute as {SCREENS} run " + screen({"text": "CLEAR!", "color": "gold", "bold": True}),
@@ -426,7 +426,7 @@ def build(dp: Datapack):
         f"scoreboard players set #ic.st {O} 3",
         f"scoreboard players set #ic.t {O} 0",
         f"title {IN} times 0 60 15",
-        title(IN, "title", {"text": G["FAILED"], "font": "mini:hud"}),
+        title(IN, "title", T["FAILED"]),
         title(IN, "subtitle", ["", {"text": "ラウンド ", "color": "red"},
                                {"score": {"name": "#ic.r", "objective": O}, "color": "yellow"},
                                {"text": " で落下", "color": "red"}]),

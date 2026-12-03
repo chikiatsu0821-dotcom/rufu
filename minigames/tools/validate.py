@@ -5,7 +5,7 @@ minecraft-data（npm）の 1.20 のブロック/エンティティ/パーティ�
 ・ブロックID と状態 / エンティティID / パーティクル / 効果音
 ・JSON テキスト・SNBT の括弧
 ・function 参照・スコアボード目的・fill の体積
-・リソースパック（フォント文字・モデル・テクスチャ・音）の参照
+・自作フォント/音/モデルを使っていないこと（標準素材のみ）
 を検査する。
 
     python3 tools/validate.py [minecraft-data の data/pc ディレクトリ]
@@ -17,7 +17,6 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DP = os.path.join(ROOT, "datapack", "rufu_minigames")
-RP = os.path.join(ROOT, "resourcepack", "rufu_minigames_rp")
 MCD = sys.argv[1] if len(sys.argv) > 1 else "/home/user/mcdata/x/package/minecraft-data/data/pc"
 
 errors = []
@@ -75,20 +74,6 @@ for line in functions.get("mini:load", []):
     m = re.match(r"scoreboard objectives add (\S+)", line)
     if m:
         declared_obj.add(m.group(1))
-
-# リソースパック
-rp_sounds = set(json.load(open(os.path.join(RP, "assets/mini/sounds.json"))).keys())
-font = json.load(open(os.path.join(RP, "assets/mini/font/hud.json")))
-glyphs = set()
-for pv in font["providers"]:
-    for row in pv["chars"]:
-        glyphs.update(row)
-    ns, path = pv["file"].split(":")
-    if not os.path.exists(os.path.join(RP, f"assets/{ns}/textures/{path}")):
-        err("font", f"画像がない {pv['file']}")
-    if pv["ascent"] > pv["height"]:
-        err("font", f"ascent > height {pv['file']}")
-
 
 # ------------------------------------------------------------------ 字句
 def split_top(s):
@@ -170,10 +155,11 @@ def check_json_text(raw, where):
             for x in o:
                 walk(x)
         elif isinstance(o, dict):
-            if "font" in o and o["font"] == "mini:hud":
-                for ch in o.get("text", ""):
-                    if ch not in glyphs:
-                        err(where, f"フォントにない文字 U+{ord(ch):04X}")
+            if "font" in o:
+                err(where, "自作フォントは使わない（標準フォントのみ）")
+            for ch in o.get("text", ""):
+                if 0xE000 <= ord(ch) <= 0xF8FF:
+                    err(where, f"私用領域の文字 U+{ord(ch):04X}")
             if "score" in o:
                 ob = o["score"].get("objective")
                 if ob not in declared_obj:
@@ -275,12 +261,8 @@ def check_block(b, where):
 
 
 def check_sound(sn, where):
-    if sn.startswith("mini:"):
-        if sn[5:] not in rp_sounds:
-            err(where, f"リソースパックにない音 {sn}")
-    else:
-        if sn.replace("minecraft:", "") not in sounds:
-            err(where, f"存在しない音 {sn}")
+    if not sn.startswith("minecraft:") or sn.replace("minecraft:", "") not in sounds:
+        err(where, f"標準にない音 {sn}")
 
 
 def need_obj(o, where):
@@ -592,45 +574,11 @@ for f in functions:
             and not f.startswith("mini:build/part"):
         warn.append(f"呼ばれていない関数 {f}")
 
-# ------------------------------------------------------------------ リソースパック
-for base, _, files in os.walk(os.path.join(RP, "assets")):
-    for f in files:
-        if f.endswith(".json") and "/models/" in base.replace(os.sep, "/"):
-            p = os.path.join(base, f)
-            m = json.load(open(p))
-            for tex in m.get("textures", {}).values():
-                if tex.startswith("#"):
-                    continue
-                ns, path = tex.split(":") if ":" in tex else ("minecraft", tex)
-                if ns == "minecraft":
-                    continue
-                if not os.path.exists(os.path.join(RP, f"assets/{ns}/textures/{path}.png")):
-                    err(f, f"テクスチャがない {tex}")
-            for ov in m.get("overrides", []):
-                ns, path = ov["model"].split(":")
-                if not os.path.exists(os.path.join(RP, f"assets/{ns}/models/{path}.json")):
-                    err(f, f"モデルがない {ov['model']}")
-            for e in m.get("elements", []):
-                for v in e["from"] + e["to"]:
-                    if not -16 <= v <= 32:
-                        err(f, f"要素が範囲外 {v}")
-                for face in e["faces"].values():
-                    if face["texture"][1:] not in m["textures"]:
-                        err(f, f"未定義テクスチャ変数 {face['texture']}")
-for name in rp_sounds:
-    if not os.path.exists(os.path.join(RP, f"assets/mini/sounds/{name}.ogg")):
-        err("sounds.json", f"ogg がない {name}")
-if json.load(open(os.path.join(RP, "pack.mcmeta")))["pack"]["pack_format"] != 15:
-    err("rp pack.mcmeta", "1.20.1 の pack_format は 15")
-
-# CustomModelData がモデルに登録されているか
-paper = json.load(open(os.path.join(RP, "assets/minecraft/models/item/paper.json")))
-cmds = {o["predicate"]["custom_model_data"] for o in paper["overrides"]}
+# 自作モデル（CustomModelData）は使わない
 for name, lines in functions.items():
     for l in lines:
-        for m in re.finditer(r"CustomModelData:(\d+)", l):
-            if int(m.group(1)) not in cmds:
-                err(name, f"CustomModelData {m.group(1)} がリソースパックにない")
+        if "CustomModelData" in l:
+            err(name, "CustomModelData は使わない")
 
 total = sum(len(v) for v in functions.values())
 print(f"関数 {len(functions)} / コマンド {total} 行を検査")

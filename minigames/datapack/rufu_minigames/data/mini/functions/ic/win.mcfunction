@@ -1,7 +1,7 @@
 scoreboard players set #ic.st mini 3
 scoreboard players set #ic.t mini 0
 title @a[tag=mini.in_ic] times 0 60 15
-title @a[tag=mini.in_ic] title {"text":"","font":"mini:hud"}
+title @a[tag=mini.in_ic] title {"text":"CLEAR!","color":"gold","bold":true}
 title @a[tag=mini.in_ic] subtitle {"text":"5ラウンド突破","color":"yellow","bold":true}
 execute as @a[tag=mini.in_ic] at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 1 1
 execute as @e[type=text_display,tag=mini.ic.screen] run data merge entity @s {text:'{"text":"CLEAR!","color":"gold","bold":true}'}

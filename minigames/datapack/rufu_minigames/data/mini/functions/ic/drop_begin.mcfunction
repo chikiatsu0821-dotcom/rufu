@@ -20,6 +20,6 @@ execute as @e[type=marker,tag=mini.ic.tile,tag=!mini.ic.safe,scores={mini.v=13}]
 execute as @e[type=marker,tag=mini.ic.tile,tag=!mini.ic.safe,scores={mini.v=14}] at @s run particle minecraft:block minecraft:red_concrete ~ ~0.6 ~ 0.9 0.1 0.9 0 25 force @a[tag=mini.in_ic]
 execute as @e[type=marker,tag=mini.ic.tile,tag=!mini.ic.safe,scores={mini.v=15}] at @s run particle minecraft:block minecraft:black_concrete ~ ~0.6 ~ 0.9 0.1 0.9 0 25 force @a[tag=mini.in_ic]
 execute as @e[type=marker,tag=mini.ic.tile,tag=!mini.ic.safe] at @s run fill ~-1 ~ ~-1 ~1 ~ ~1 minecraft:air
-execute as @a[tag=mini.in_ic] at @s run playsound mini:drop master @s ~ ~ ~ 1 1
+execute as @a[tag=mini.in_ic] at @s run playsound minecraft:entity.generic.explode master @s ~ ~ ~ 1 1
 execute as @a[tag=mini.in_ic] at @s run playsound minecraft:block.glass.break master @s ~ ~ ~ 0.6 0.7
 bossbar set mini:ic value 0
